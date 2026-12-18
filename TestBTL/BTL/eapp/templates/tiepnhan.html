@@ -1,0 +1,137 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Tiếp nhận xe - AutoCare Pro{% endblock %}
+
+{% block content %}
+<!-- Tiêu đề trang và giới hạn xe -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Tiếp nhận xe</h3>
+        <p class="text-muted mb-0">Quản lý Phiếu tiếp nhận, thông tin Khách hàng và Xe</p>
+    </div>
+    <div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fs-6">
+            Giới hạn hôm nay: {{ so_xe_hom_nay }} / {{ gioi_han_xe }} xe
+        </span>
+    </div>
+</div>
+
+<!-- Chia 2 cột bằng row và col-md của Bootstrap -->
+<div class="row g-4">
+    
+    <!-- Cột trái: Form lập phiếu tiếp nhận -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold mb-3 text-primary">
+                    <i class="bi bi-plus-circle-fill me-1"></i> Lập phiếu tiếp nhận mới
+                </h5>
+
+                <form method="post" action="/tiep-nhan">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tên khách hàng *</label>
+                        <input type="text" name="ten_khach_hang" class="form-control" placeholder="VD: Trần Văn Nam" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Biển số xe *</label>
+                            <input type="text" name="bien_so" class="form-control" placeholder="51H-123.45" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Loại xe</label>
+                            <select name="loai_xe" class="form-select">
+                                <option value="Ô tô">Ô tô</option>
+                                <option value="Ô tô điện">Ô tô điện</option>
+                                <option value="Xe máy">Xe máy</option>
+                                <option value="Xe máy điện">Xe máy điện</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tên xe *</label>
+                        <input type="text" name="ten_xe" class="form-control" placeholder="VD: Toyota Vios" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Lỗi mô tả *</label>
+                        <textarea name="loi_mo_ta" class="form-control" rows="3" placeholder="Mô tả tình trạng xe..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                        <i class="bi bi-floppy me-1"></i> Lập phiếu tiếp nhận
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Bảng danh sách phiếu tiếp nhận -->
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title fw-bold mb-0">Danh sách phiếu tiếp nhận</h5>
+                    <form method="get" action="/tiep-nhan" class="d-flex">
+                        <input type="text" name="kw" class="form-control form-control-sm" placeholder="Tìm mã phiếu, biển số, tên KH..." autocomplete="off">
+                    </form>
+                </div>
+
+                {% if danh_sach_phieu %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th>Mã PTN</th>
+                                <th>Khách hàng</th>
+                                <th>Xe / Biển số</th>
+                                <th>Lỗi mô tả</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in danh_sach_phieu %}
+                            <tr>
+                                <td class="fw-semibold text-primary">{{ p.maPhieuTN }}</td>
+                                <td>{{ p.khach_hang.hoTen }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ p.xe.tenXe }} <small class="text-muted fw-normal">({{ p.xe.loaiXe }})</small></div>
+                                    <small class="text-muted">{{ p.xe.bienSo }}</small>
+                                </td>
+                                <td>{{ p.loiMoTa }}</td>
+                                <td>
+                                    {% if p.trangThai == 'Đang sửa' %}
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill">Đang sửa</span>
+                                    {% elif p.trangThai == 'Hoàn tất' %}
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill">Hoàn tất</span>
+                                    {% elif p.trangThai == 'Đã thanh toán' %}
+                                        <span class="badge bg-success-subtle text-success rounded-pill">Đã thanh toán</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ p.trangThai }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if p.trangThai == 'Chờ sửa' %}
+                                        <a href="/sua-chua/lap-phieu/{{ p.maPhieuTN }}" class="btn btn-outline-primary btn-sm">Lập PSC</a>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning mt-2 mb-0">
+                    KHÔNG có phiếu tiếp nhận nào!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

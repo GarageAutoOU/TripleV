@@ -1,0 +1,185 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Tổng quan - AutoCare Pro{% endblock %}
+
+{% block content %}
+<!-- Tiêu đề trang & Ngày hôm nay -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Tổng quan hoạt động</h3>
+        <p class="text-muted mb-0">Theo dõi nhanh tình hình tiếp nhận, sửa chữa, doanh thu và tồn kho</p>
+    </div>
+    <div>
+        <span class="badge bg-white text-secondary border px-3 py-2 rounded-pill fw-normal">
+            <i class="bi bi-calendar3 me-1"></i> Hôm nay: {{ ngay_hom_nay }}
+        </span>
+    </div>
+</div>
+
+<!-- Hàng 4 thẻ thống kê -->
+<div class="row g-3 mb-4">
+    <!-- Thẻ 1: Xe tiếp nhận hôm nay -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1 me-2">
+                    <div class="text-muted small fw-semibold text-uppercase mb-1">Xe tiếp nhận hôm nay</div>
+                    <h4 class="fw-bold mb-2">
+                        {{ so_xe_hom_nay }} <span class="text-muted fs-6 fw-normal">/ {{ gioi_han_xe }} xe</span>
+                    </h4>
+                    <div class="progress" style="height: 5px;">
+                        <div class="progress-bar bg-primary" style="width: {{ (so_xe_hom_nay / gioi_han_xe * 100) if gioi_han_xe else 0 }}%"></div>
+                    </div>
+                </div>
+                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <i class="bi bi-car-front-fill fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thẻ 2: Phiếu đang sửa -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1">Phiếu đang sửa</div>
+                    <h4 class="fw-bold text-primary mb-1">{{ phieu_dang_sua }}</h4>
+                    <small class="text-muted">Đang xử lý tại xưởng</small>
+                </div>
+                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <i class="bi bi-wrench fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thẻ 3: Doanh thu đã thu -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1">Doanh thu đã thu</div>
+                    <h4 class="fw-bold text-success mb-1">{{ "{:,.0f}".format(doanh_thu) }} đ</h4>
+                    <small class="text-muted">Đã gồm VAT {{ vat }}%</small>
+                </div>
+                <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <i class="bi bi-cash-coin fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thẻ 4: Linh kiện sắp hết -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1">Linh kiện sắp hết</div>
+                    <h4 class="fw-bold text-danger mb-1">{{ linh_kien_sap_het }}</h4>
+                    <small class="text-danger">Tồn kho &le; 10 sản phẩm</small>
+                </div>
+                <div class="bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hàng dưới: Bảng phiếu mới nhất (trái) + Biểu đồ doanh thu (phải) -->
+<div class="row g-4">
+    <!-- Cột trái: Phiếu tiếp nhận mới nhất -->
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title fw-bold mb-0">Phiếu tiếp nhận mới nhất</h5>
+                    <a href="/tiep-nhan" class="text-decoration-none small fw-semibold">Xem tất cả &rarr;</a>
+                </div>
+
+                {% if danh_sach_phieu %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th>Mã phiếu</th>
+                                <th>Khách hàng / Xe</th>
+                                <th>Biển số</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in danh_sach_phieu %}
+                            <tr>
+                                <td class="fw-semibold text-primary">{{ p.maPhieuTN }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ p.khach_hang.hoTen }}</div>
+                                    <small class="text-muted">{{ p.xe.tenXe }}</small>
+                                </td>
+                                <td class="small">{{ p.xe.bienSo }}</td>
+                                <td>
+                                    {% if p.trangThai == 'Đang sửa' %}
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill">Đang sửa</span>
+                                    {% elif p.trangThai == 'Hoàn tất' %}
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill">Hoàn tất</span>
+                                    {% elif p.trangThai == 'Đã thanh toán' %}
+                                        <span class="badge bg-success-subtle text-success rounded-pill">Đã thanh toán</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ p.trangThai }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning mt-2 mb-0">
+                    KHÔNG có phiếu tiếp nhận nào!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Doanh thu 7 ngày gần nhất -->
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold mb-3">Doanh thu 7 ngày gần nhất</h5>
+                <canvas id="revenueChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thư viện Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('revenueChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                // Dữ liệu truyền từ Flask sang (nếu rỗng thì mặc định là mảng [])
+                labels: {{ labels | tojson }},
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: {{ values | tojson }},
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
+            crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="container-fluid">
+    <div class="row min-vh-100">
+
+        <!-- BÊN TRÁI -->
+        <div class="col-md-7 position-relative p-0">
+
+            <!-- Ảnh nền -->
+            <img src="https://file1.hutech.edu.vn/file/editor/vcnc/500927-garage-thu-hanh-cua-sinh-vien-nganh-cong-nghe-ky-thuat-oto-hutech.jpg"
+                 class="w-100 h-100"
+                 alt="Trung tâm sửa xe">
+
+            <!-- Chữ đè lên ảnh -->
+            <div class="position-absolute top-50 start-50 translate-middle text-center w-100">
+
+                <h2 class="text-warning fw-bold mb-5">
+                    AUTO & MOTO SERVICE
+                </h2>
+
+                <h1 class="text-warning fw-bold">
+                    HỆ THỐNG QUẢN LÝ
+                </h1>
+
+                <h1 class="text-white fw-bold">
+                    TRUNG TÂM SỬA XE TRIPLE V
+                </h1>
+
+            </div>
+
+        </div>
+
+
+        <!-- BÊN PHẢI -->
+        <div class="col-md-5 bg-light d-flex align-items-center justify-content-center p-4">
+
+            <div class="container bg-white shadow rounded p-5">
+
+                <p class="text-secondary mb-1">XIN CHÀO!</p>
+
+                <h3 class="fw-bold">ĐĂNG NHẬP HỆ THỐNG</h3>
+
+                <p class="text-secondary mb-4">
+                    Vui lòng nhập thông tin tài khoản của bạn
+                </p>
+
+                <!-- Thông báo lỗi Flask -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-danger">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Form đăng nhập -->
+                <form method="POST" action="">
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Tên đăng nhập</label>
+
+                        <input type="text" class="form-control" id="username" name="username" placeholder="Nhập tên đăng nhập..." required>
+                    </div>
+
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mật khẩu</label>
+
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Nhập mật khẩu..." required>
+                    </div>
+
+
+                    <div class="d-flex justify-content-between mb-4">
+
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="remember">
+                            <label class="form-check-label" for="remember">Ghi nhớ đăng nhập</label>
+                        </div>
+
+                        <a href="#" class="text-danger text-decoration-none">Quên mật khẩu?</a>
+
+                    </div>
+
+
+                    <button type="submit" class="btn btn-success text-white w-100 fw-bold">ĐĂNG NHẬP</button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

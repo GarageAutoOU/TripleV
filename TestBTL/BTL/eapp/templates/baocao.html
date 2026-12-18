@@ -1,0 +1,135 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Báo cáo Thống kê - AutoCare Pro{% endblock %}
+
+{% block content %}
+<!-- Tiêu đề trang & Bộ lọc kỳ báo cáo (Tuần / Tháng / Quý + Từ ngày - Đến ngày) -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Báo cáo Thống kê</h3>
+        <p class="text-muted mb-0">Doanh thu theo kỳ, tỷ lệ loại xe và các lỗi thường gặp</p>
+    </div>
+
+    <form method="get" action="/bao-cao" class="d-flex flex-wrap align-items-center gap-2">
+        <!-- Chọn báo cáo theo Tuần / Tháng / Quý -->
+        <select id="kyBaoCaoSelect" name="ky_bao_cao" class="form-select form-select-sm w-auto">
+            <option value="tuan" {% if ky_bao_cao == 'tuan' %}selected{% endif %}>Theo tuần</option>
+            <option value="thang" {% if ky_bao_cao == 'thang' %}selected{% endif %}>Theo tháng</option>
+            <option value="quy" {% if ky_bao_cao == 'quy' %}selected{% endif %}>Theo quý</option>
+        </select>
+
+        <!-- Chọn khoảng ngày -->
+        <input type="date" name="tu_ngay" value="{{ tu_ngay }}" class="form-control form-control-sm w-auto">
+        <span class="text-muted small">đến</span>
+        <input type="date" name="den_ngay" value="{{ den_ngay }}" class="form-control form-control-sm w-auto">
+
+        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+            <i class="bi bi-graph-up-arrow me-1"></i> Tạo báo cáo
+        </button>
+    </form>
+</div>
+
+<!-- Hàng 3 thẻ tổng hợp -->
+<div class="row g-3 mb-4">
+    <!-- Thẻ 1: Tổng doanh thu kỳ báo cáo -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Tổng doanh thu kỳ báo cáo</div>
+                <h3 class="fw-bold text-dark mb-0">{{ "{:,.0f}".format(tong_doanh_thu) }} đ</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thẻ 2: Tổng số lượt xe sửa -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Tổng số lượt xe sửa</div>
+                <h3 class="fw-bold text-primary mb-0">{{ tong_luot_xe }} xe</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thẻ 3: Lỗi phổ biến nhất -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">Lỗi phổ biến nhất</div>
+                <h4 class="fw-bold text-primary mb-0">{{ loi_pho_bien if loi_pho_bien else 'Chưa có dữ liệu' }}</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Biểu đồ cột: Doanh thu theo ngày/tuần/tháng/quý -->
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="card-body p-4">
+        <div class="mb-3">
+            <h5 id="tieuDeBieuDo" class="card-title fw-bold mb-1">
+                {% if ky_bao_cao == 'tuan' %}
+                Doanh thu theo tuần
+                {% elif ky_bao_cao == 'thang' %}
+                Doanh thu theo tháng
+                {% else %}
+                Doanh thu theo quý
+                {% endif %}
+            </h5>
+            <small class="text-muted">Đơn vị tính: VNĐ</small>
+        </div>
+
+        <canvas id="revenueBarChart" height="100"></canvas>
+    </div>
+</div>
+
+<!-- Thư viện Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctxBar = document.getElementById('revenueBarChart');
+    if (ctxBar) {
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: JSON.parse('{{ labels | tojson | safe }}'),
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: JSON.parse('{{ values | tojson | safe }}'),
+                    backgroundColor: '#2563eb',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    const kySelect = document.getElementById('kyBaoCaoSelect');
+    const tieuDe = document.getElementById('tieuDeBieuDo');
+
+    if (kySelect && tieuDe) {
+        kySelect.addEventListener('change', function () {
+            if (this.value === 'tuan') {
+                tieuDe.textContent = 'Doanh thu theo tuần';
+            } else if (this.value === 'thang') {
+                tieuDe.textContent = 'Doanh thu theo tháng';
+            } else if (this.value === 'quy') {
+                tieuDe.textContent = 'Doanh thu theo quý';
+            } else {
+                tieuDe.textContent = 'Doanh thu theo ngày';
+            }
+        });
+    }
+</script>
+{% endblock %}

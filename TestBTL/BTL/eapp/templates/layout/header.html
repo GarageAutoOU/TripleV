@@ -1,0 +1,69 @@
+<!-- Tầng 1: Thanh tiêu đề màu xanh dương -->
+<header class="header-top text-white py-2 px-4 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+        <!-- Logo & Tên hệ thống -->
+        <div class="d-flex align-items-center">
+            <div class="bg-primary rounded-3 p-2 me-3">
+                <i class="bi bi-car-front-fill fs-5 text-white"></i>
+            </div>
+            <div>
+                <h5 class="mb-0 fw-bold">Triple V</h5>
+                <small class="text-white-50">Hệ thống Quản lý Sửa chữa Xe</small>
+            </div>
+        </div>
+
+        <!-- Thông tin tài khoản (lấy từ session sau này) -->
+        <div class="d-flex align-items-center gap-3">
+            {% if current_user %}
+            <span class="badge bg-light text-primary px-3 py-2 rounded-pill">
+                    {{ current_user.vai_tro }}
+                </span>
+            <div class="text-end">
+                <div class="fw-semibold small">{{ current_user.ho_ten }}</div>
+            </div>
+            <a href="/logout" class="btn btn-outline-light btn-sm">Đăng xuất</a>
+            {% else %}
+            <a href="/login" class="btn btn-outline-light btn-sm">Đăng nhập</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<!-- Tầng 2: Thanh menu ngang -->
+<nav class="bg-white border-bottom shadow-sm">
+    <div class="px-4">
+        <ul class="nav nav-tabs-custom flex-nowrap overflow-auto">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
+                    <i class="bi bi-pie-chart me-1"></i> Tổng quan
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/tiep-nhan' %}active{% endif %}" href="/tiep-nhan">
+                    <i class="bi bi-clipboard-check me-1"></i> Tiếp nhận
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/sua-chua' %}active{% endif %}" href="/sua-chua">
+                    <i class="bi bi-tools me-1"></i> Sửa chữa
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/thu-ngan' %}active{% endif %}" href="/thu-ngan">
+                    <i class="bi bi-receipt me-1"></i> Thu ngân
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/bao-cao' %}active{% endif %}" href="/bao-cao">
+                    <i class="bi bi-bar-chart me-1"></i> Báo cáo
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/linh-kien-quy-dinh' %}active{% endif %}"
+                   href="/linh-kien-quy-dinh">
+                    <i class="bi bi-gear me-1"></i> Linh kiện &amp; Quy định
+                </a>
+            </li>
+        </ul>
+    </div>
+</nav>

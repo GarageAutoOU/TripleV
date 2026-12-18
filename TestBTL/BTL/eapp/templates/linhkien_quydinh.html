@@ -1,0 +1,180 @@
+{% extends 'layout/base.html' %}
+
+{% block title %}Linh kiện &amp; Quy định - AutoCare Pro{% endblock %}
+
+{% block content %}
+<!-- Tiêu đề trang -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Quản lý Linh kiện &amp; Quy định</h3>
+        <p class="text-muted mb-0">Quản lý kho linh kiện theo danh mục và cấu hình quy định chung của hệ thống</p>
+    </div>
+    <button type="button" class="btn btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#modalThemLinhKien">
+        <i class="bi bi-plus-lg me-1"></i> Thêm linh kiện
+    </button>
+</div>
+
+<div class="row g-4">
+    <!-- CỘT TRÁI: QUY ĐỊNH HỆ THỐNG -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold mb-1 text-primary">
+                    <i class="bi bi-sliders me-1"></i> Quy định Hệ thống
+                </h5>
+                <p class="text-muted small mb-3">Áp dụng tự động cho toàn bộ hệ thống</p>
+
+                <form method="post" action="/linh-kien-quy-dinh/luu-quy-dinh">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Số xe nhận tối đa mỗi ngày (soXeNhan)</label>
+                        <input type="number" name="so_xe_nhan" class="form-control" value="{{ quy_dinh.soXeNhan if quy_dinh else 30 }}" min="1" required>
+                        <div class="form-text small">Kiểm tra giới hạn tại tab Tiếp nhận.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tỷ lệ thuế VAT (%) (tyLeVAT)</label>
+                        <input type="number" name="ty_le_vat" class="form-control" value="{{ quy_dinh.tyLeVAT if quy_dinh else 5 }}" min="0" max="100" step="0.5" required>
+                        <div class="form-text small">Tự động tính khi lập hóa đơn tại tab Thu ngân.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-floppy me-1"></i> Lưu quy định hệ thống
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: QUẢN LÝ LINH KIỆN THEO DANH MỤC -->
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4">
+                <!-- Thanh lọc danh mục & Tìm kiếm -->
+                <form method="get" action="/linh-kien-quy-dinh" class="row g-2 align-items-center mb-3">
+                    <div class="col-md-5">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="kw" value="{{ kw }}" class="form-control" placeholder="Tìm mã hoặc tên linh kiện..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="danh_muc" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Tất cả danh mục --</option>
+                            {% for dm in danh_muc_list %}
+                                <option value="{{ dm.maDanhMuc }}" {% if danh_muc_chon == dm.maDanhMuc %}selected{% endif %}>
+                                    {{ dm.tenDanhMuc }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-md-end text-muted small">
+                        Tổng: <strong class="text-dark">{{ danh_sach_linh_kien | length }}</strong> mã
+                    </div>
+                </form>
+
+                <!-- Bảng danh sách linh kiện -->
+                {% if danh_sach_linh_kien %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th>Mã LK</th>
+                                <th>Tên linh kiện</th>
+                                <th>Danh mục</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-center">Tồn kho</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lk in danh_sach_linh_kien %}
+                            <tr>
+                                <td class="fw-semibold text-primary">{{ lk.maLinhKien }}</td>
+                                <td class="fw-medium">{{ lk.tenLinhKien }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border fw-normal">
+                                        {{ lk.tenDanhMuc }}
+                                    </span>
+                                </td>
+                                <td class="text-end fw-semibold">{{ "{:,.0f}".format(lk.donGia) }} đ</td>
+                                <td class="text-center fw-bold">{{ lk.soLuongTon }}</td>
+                                <td>
+                                    {% if lk.soLuongTon <= 5 %}
+                                        <span class="badge bg-danger-subtle text-danger rounded-pill">Sắp hết hàng</span>
+                                    {% elif lk.soLuongTon <= 10 %}
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill">Tồn kho thấp</span>
+                                    {% else %}
+                                        <span class="badge bg-success-subtle text-success rounded-pill">Sẵn sàng</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a href="/linh-kien/sua/{{ lk.maLinhKien }}" class="btn btn-outline-primary btn-sm me-1">
+                                        <i class="bi bi-pencil"></i> Sửa
+                                    </a>
+                                    <a href="/linh-kien/xoa/{{ lk.maLinhKien }}" class="btn btn-outline-danger btn-sm"
+                                       onclick="return confirm('Bạn có chắc muốn xóa linh kiện này?');">
+                                        <i class="bi bi-trash"></i> Xóa
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning mt-2 mb-0">
+                    Chưa có linh kiện nào trong danh mục này!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Thêm linh kiện mới -->
+<div class="modal fade" id="modalThemLinhKien" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/linh-kien/them">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Thêm linh kiện mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Mã linh kiện *</label>
+                        <input type="text" name="ma_linh_kien" class="form-control" placeholder="VD: LK008" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tên linh kiện *</label>
+                        <input type="text" name="ten_linh_kien" class="form-control" placeholder="VD: Lọc gió điều hòa" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Danh mục *</label>
+                        <select name="danh_muc" class="form-select" required>
+                            {% for dm in danh_muc_list %}
+                                <option value="{{ dm.maDanhMuc }}">{{ dm.tenDanhMuc }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Đơn giá (VNĐ) *</label>
+                            <input type="number" name="don_gia" class="form-control" min="0" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Số lượng *</label>
+                            <input type="number" name="so_luong_ton" class="form-control" min="0" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Lưu linh kiện</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
