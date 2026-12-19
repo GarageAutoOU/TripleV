@@ -1,12 +1,7 @@
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, flash
 from eapp import app, dao, login
 from flask_login import login_user, logout_user, current_user, login_required
 
-
-# @app.route('/')
-#
-# def index():
-#     return render_template('index.html')
 
 
 @login.user_loader
@@ -27,6 +22,20 @@ def login_process():
     if u:
         login_user(user=u)
         return redirect('/')
+    else:
+        flash('Thong tin dang nhap khong chinh xac!!!', 'danger')
+        return redirect("/login")
+
+
+
+@app.route("/logout")
+def logout_view():
+    logout_user()
+    return redirect('/login')
+
+
+
+
 
 
 @app.route("/")
@@ -105,6 +114,8 @@ def linh_kien_quy_dinh():
         danh_sach_linh_kien=[],
         quy_dinh={"soXeNhan": 30, "tyLeVAT": 5}
     )
+
+
 
 @app.route("/sua-chua")
 def sua_chua():
