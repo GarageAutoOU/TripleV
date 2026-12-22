@@ -1,6 +1,7 @@
 from eapp import app, db
 import hashlib
 from eapp.model import User
+import cloudinary.uploader
 
 def authentication(username, password):
     password = hashlib.md5(password.strip().encode('utf-8')).hexdigest()

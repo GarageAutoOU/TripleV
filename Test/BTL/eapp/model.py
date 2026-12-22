@@ -19,6 +19,7 @@ class User(BaseModel, UserMixin):
     username = db.Column(db.String(50), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
     name = db.Column(db.String(100), nullable=False)
+    avatar= db.Column(String(100), default="https://res.cloudinary.com/dxxwcby8l/image/upload/v1647056401/ipmsmnxjydrhpo21xrd8.jpg")
     user_role = db.Column(db.String(20), default=UserRoleEnum.USER)
 
     def __str__(self):

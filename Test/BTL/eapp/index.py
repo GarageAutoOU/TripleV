@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, flash
 from eapp import app, dao, login
 from flask_login import login_user, logout_user, current_user, login_required
+import cloudinary.uploader
 
 
 
@@ -32,9 +33,6 @@ def login_process():
 def logout_view():
     logout_user()
     return redirect('/login')
-
-
-
 
 
 
