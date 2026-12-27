@@ -98,35 +98,89 @@ def tiep_nhan():
 #     )
 
 @app.route("/bao-cao")
+@login_required
 def bao_cao():
     ky_bao_cao = request.args.get("ky_bao_cao", "tuan")
-    tu_ngay = request.args.get("tu_ngay", "")
-    den_ngay = request.args.get("den_ngay", "")
+    tu_ngay = request.args.get("tu_ngay", "").strip()
+    den_ngay = request.args.get("den_ngay", "").strip()
+
+    tong_doanh_thu, tong_luot_xe, loi_pho_bien = dao.bao_cao_tong_hop(tu_ngay, den_ngay)
+    labels, values = dao.stats_doanh_thu_theo_ky(ky_bao_cao, tu_ngay, den_ngay)
 
     return render_template(
         "baocao.html",
         ky_bao_cao=ky_bao_cao,
         tu_ngay=tu_ngay,
         den_ngay=den_ngay,
-        tong_doanh_thu=0,
-        tong_luot_xe=0,
-        loi_pho_bien="",
-        labels=[],
-        values=[]
+        tong_doanh_thu=tong_doanh_thu,
+        tong_luot_xe=tong_luot_xe,
+        loi_pho_bien=loi_pho_bien,
+        labels=labels,
+        values=values
     )
 
 @app.route("/linh-kien-quy-dinh")
+@login_required
 def linh_kien_quy_dinh():
-    kw = request.args.get("kw", "")
-    danh_muc_chon = request.args.get("danh_muc", "")
+    kw = request.args.get("kw", "").strip()
+    danh_muc_chon = request.args.get("danh_muc", "").strip()
 
-    # Danh mục mẫu để hiển thị dropdown (sau này lấy từ DB)
-    danh_muc_list = [
-        {"maDanhMuc": "NHOT", "tenDanhMuc": "Dầu nhớt & Lọc"},
-        {"maDanhMuc": "PHANH", "tenDanhMuc": "Phanh & Gầm"},
-        {"maDanhMuc": "DIEN", "tenDanhMuc": "Điện & Đánh lửa"},
-        {"maDanhMuc": "KHAC", "tenDanhMuc": "Làm mát & Khác"},
-    ]
+    qd = dao.get_quy_dinh()
+    danh_sach_linh_kien = dao.load_linh_kien_loc(kw=kw, danh_muc=danh_muc_chon)
+
+    return render_template(
+        "linhkien_quydinh.html",
+        kw=kw,
+        danh_muc_chon=danh_muc_chon,
+        danh_muc_list=dao.DANH_MUC_LINH_KIEN,
+        danh_sach_linh_kien=danh_sach_linh_kien,
+        quy_dinh={"soXeNhan": qd.soXeNhanToiDa, "tyLeVAT": qd.tyLeVAT}
+    )
+
+
+@app.route("/linh-kien-quy-dinh/luu-quy-dinh", methods=["POST"])
+@login_required
+def luu_quy_dinh():
+    so_xe_nhan = request.form.get("so_xe_nhan", 30)
+    ty_le_vat = request.form.get("ty_le_vat", 5)
+    ok, msg = dao.cap_nhat_quy_dinh(so_xe_nhan, ty_le_vat)
+    flash(msg, "success" if ok else "danger")
+    return redirect("/linh-kien-quy-dinh")
+
+
+@app.route("/linh-kien/them", methods=["POST"])
+@login_required
+def them_linh_kien_kho():
+    ma_lk = request.form.get("ma_linh_kien", "")
+    ten_lk = request.form.get("ten_linh_kien", "")
+    danh_muc = request.form.get("danh_muc", "KHAC")
+    don_gia = request.form.get("don_gia", 0)
+    so_luong_ton = request.form.get("so_luong_ton", 0)
+
+    ok, msg = dao.them_linh_kien_moi(ma_lk, ten_lk, danh_muc, don_gia, so_luong_ton)
+    flash(msg, "success" if ok else "danger")
+    return redirect("/linh-kien-quy-dinh")
+
+
+@app.route("/linh-kien/sua/<ma_lk>", methods=["POST"])
+@login_required
+def sua_linh_kien_kho(ma_lk):
+    ten_lk = request.form.get("ten_linh_kien", "")
+    danh_muc = request.form.get("danh_muc", "KHAC")
+    don_gia = request.form.get("don_gia", 0)
+    so_luong_ton = request.form.get("so_luong_ton", 0)
+
+    ok, msg = dao.cap_nhat_linh_kien(ma_lk, ten_lk, danh_muc, don_gia, so_luong_ton)
+    flash(msg, "success" if ok else "danger")
+    return redirect("/linh-kien-quy-dinh")
+
+
+@app.route("/linh-kien/xoa/<ma_lk>")
+@login_required
+def xoa_linh_kien_kho(ma_lk):
+    ok, msg = dao.xoa_linh_kien_theo_ma(ma_lk)
+    flash(msg, "success" if ok else "danger")
+    return redirect("/linh-kien-quy-dinh")
 
     return render_template(
         "linhkien_quydinh.html",

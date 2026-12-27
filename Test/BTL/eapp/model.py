@@ -144,33 +144,33 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
 
-        # import hashlib
-        #
-        # u = User(name='admin', username='admin',
-        #          password=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
-        #          user_role = UserRoleEnum.ADMIN)
-        #
-        # db.session.add(u)
-        # db.session.commit()
+        import hashlib
+
+        u = User(name='admin', username='admin',
+                 password=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
+                 user_role = UserRoleEnum.ADMIN)
+
+        db.session.add(u)
+        db.session.commit()
         
         # Nếu không có bản Quy Định đầu tiên
-        # if not QuyDinh.query.first():
-        #     qd = QuyDinh(soXeNhanToiDa=30, tyLeVAT=5.0)
-        #     db.session.add(qd)
+        if not QuyDinh.query.first():
+            qd = QuyDinh(soXeNhanToiDa=30, tyLeVAT=5.0)
+            db.session.add(qd)
 
-        # if not LinhKien.query.first():
-        #     mau_lk = [
-        #         LinhKien(maLinhKien='LK001', tenLinhKien='Nhớt Castrol Edge 5W-30', danhMuc='NHOT', donGia=850000,
-        #                  soLuongTon=42),
-        #         LinhKien(maLinhKien='LK002', tenLinhKien='Lọc nhớt chính hãng', danhMuc='NHOT', donGia=250000,
-        #                  soLuongTon=30),
-        #         LinhKien(maLinhKien='LK003', tenLinhKien='Má phanh trước Toyota', danhMuc='PHANH', donGia=650000,
-        #                  soLuongTon=15),
-        #         LinhKien(maLinhKien='LK004', tenLinhKien='Bugi Iridium NGK', danhMuc='DIEN', donGia=180000,
-        #                  soLuongTon=50),
-        #     ]
-        #     db.session.add_all(mau_lk)
-        # db.session.commit()
+        if not LinhKien.query.first():
+            mau_lk = [
+                LinhKien(maLinhKien='LK001', tenLinhKien='Nhớt Castrol Edge 5W-30', danhMuc='NHOT', donGia=850000,
+                         soLuongTon=42),
+                LinhKien(maLinhKien='LK002', tenLinhKien='Lọc nhớt chính hãng', danhMuc='NHOT', donGia=250000,
+                         soLuongTon=30),
+                LinhKien(maLinhKien='LK003', tenLinhKien='Má phanh trước Toyota', danhMuc='PHANH', donGia=650000,
+                         soLuongTon=15),
+                LinhKien(maLinhKien='LK004', tenLinhKien='Bugi Iridium NGK', danhMuc='DIEN', donGia=180000,
+                         soLuongTon=50),
+            ]
+            db.session.add_all(mau_lk)
+        db.session.commit()
 
 
         print("Tao database thanh cong")

@@ -14,6 +14,18 @@
     </button>
 </div>
 
+<!-- Thông báo Flash (thành công / lỗi) -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
 <div class="row g-4">
     <!-- CỘT TRÁI: QUY ĐỊNH HỆ THỐNG -->
     <div class="col-md-4">
@@ -109,9 +121,11 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-center text-nowrap">
-                                    <a href="/linh-kien/sua/{{ lk.maLinhKien }}" class="btn btn-outline-primary btn-sm me-1">
+                                    <!-- Đã đổi từ thẻ <a> sang <button> mở Modal Sửa -->
+                                    <button type="button" class="btn btn-outline-primary btn-sm me-1"
+                                            data-bs-toggle="modal" data-bs-target="#modalSua{{ lk.maLinhKien }}">
                                         <i class="bi bi-pencil"></i> Sửa
-                                    </a>
+                                    </button>
                                     <a href="/linh-kien/xoa/{{ lk.maLinhKien }}" class="btn btn-outline-danger btn-sm"
                                        onclick="return confirm('Bạn có chắc muốn xóa linh kiện này?');">
                                         <i class="bi bi-trash"></i> Xóa
@@ -177,4 +191,50 @@
         </div>
     </div>
 </div>
+
+<!-- Các Modal: Sửa linh kiện (tự động tạo theo từng mã linh kiện) -->
+{% for lk in danh_sach_linh_kien %}
+<div class="modal fade" id="modalSua{{ lk.maLinhKien }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/linh-kien/sua/{{ lk.maLinhKien }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Sửa linh kiện {{ lk.maLinhKien }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tên linh kiện *</label>
+                        <input type="text" name="ten_linh_kien" class="form-control" value="{{ lk.tenLinhKien }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Danh mục *</label>
+                        <select name="danh_muc" class="form-select" required>
+                            {% for dm in danh_muc_list %}
+                                <option value="{{ dm.maDanhMuc }}" {% if lk.danhMuc == dm.maDanhMuc %}selected{% endif %}>
+                                    {{ dm.tenDanhMuc }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Đơn giá (VNĐ) *</label>
+                            <input type="number" name="don_gia" class="form-control" value="{{ lk.donGia | int }}" min="0" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold small">Số lượng tồn *</label>
+                            <input type="number" name="so_luong_ton" class="form-control" value="{{ lk.soLuongTon }}" min="0" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
 {% endblock %}

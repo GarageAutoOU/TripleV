@@ -3,7 +3,7 @@ import hashlib
 from eapp.model import User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, PhieuSuaChua, ChiTietHangMuc, ChiTietLinhKien, LinhKien, HoaDon, PhuongThucThanhToanEnum
 import cloudinary.uploader
 from datetime import date,datetime
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 
 def authentication(username, password):
     password = hashlib.md5(password.strip().encode('utf-8')).hexdigest()
@@ -284,7 +284,7 @@ def load_phieu_cho_thanh_toan():
         .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
         .join(KhachHang, PhieuTiepNhan.khach_hang_id == KhachHang.id)
         .join(Xe, PhieuTiepNhan.xe_id == Xe.id)
-        .filter(PhieuSuaChua.trangThai == 'Hoàn tất')
+        .filter(PhieuSuaChua.trangThai != 'Đã thanh toán')
         .order_by(PhieuSuaChua.id.desc())
         .all()
     )
@@ -307,7 +307,7 @@ def get_chi_tiet_lap_hoa_don(ma_psc):
         .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
         .join(KhachHang, PhieuTiepNhan.khach_hang_id == KhachHang.id)
         .join(Xe, PhieuTiepNhan.xe_id == Xe.id)
-        .filter(PhieuSuaChua.maPhieuSua == ma_psc, PhieuSuaChua.trangThai == 'Hoàn tất')
+        .filter(PhieuSuaChua.maPhieuSua == ma_psc, PhieuSuaChua.trangThai != 'Đã thanh toán')
         .first()
     )
     if not row:
@@ -410,6 +410,174 @@ def lap_hoa_don_thanh_toan(ma_psc, phuong_thuc, thu_ngan_id=None):
 
     db.session.commit()
     return True, f"Thanh toán thành công! Đã xuất hóa đơn {ma_hd}.", ma_hd
+
+# --- NGHIỆP VỤ BÁO CÁO THỐNG KÊ ---
+
+def _loc_theo_ngay(query, model_date_col, tu_ngay=None, den_ngay=None):
+    """Hàm hỗ trợ lọc dữ liệu theo khoảng ngày (tu_ngay -> den_ngay)"""
+    if tu_ngay:
+        dt_tu = datetime.strptime(tu_ngay, "%Y-%m-%d")
+        query = query.filter(model_date_col >= dt_tu)
+    if den_ngay:
+        dt_den = datetime.strptime(den_ngay, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
+        query = query.filter(model_date_col <= dt_den)
+    return query
+
+
+def bao_cao_tong_hop(tu_ngay=None, den_ngay=None):
+    """Trả về: Tổng doanh thu, Tổng lượt xe sửa, Lỗi phổ biến nhất"""
+    # 1. Tổng doanh thu từ bảng HoaDon
+    q_doanh_thu = db.session.query(func.sum(HoaDon.tongTien))
+    q_doanh_thu = _loc_theo_ngay(q_doanh_thu, HoaDon.ngayThanhToan, tu_ngay, den_ngay)
+    tong_doanh_thu = q_doanh_thu.scalar() or 0
+
+    # 2. Tổng lượt xe đã tiếp nhận / sửa chữa
+    q_luot_xe = db.session.query(func.count(PhieuTiepNhan.id))
+    q_luot_xe = _loc_theo_ngay(q_luot_xe, PhieuTiepNhan.ngayTiepNhan, tu_ngay, den_ngay)
+    tong_luot_xe = q_luot_xe.scalar() or 0
+
+    # 3. Lỗi phổ biến nhất (đếm số lần xuất hiện của loiMoTa)
+    q_loi = db.session.query(PhieuTiepNhan.loiMoTa, func.count(PhieuTiepNhan.id).label('so_lan'))
+    q_loi = _loc_theo_ngay(q_loi, PhieuTiepNhan.ngayTiepNhan, tu_ngay, den_ngay)
+    top_loi = q_loi.group_by(PhieuTiepNhan.loiMoTa).order_by(func.count(PhieuTiepNhan.id).desc()).first()
+    loi_pho_bien = top_loi[0] if top_loi else "Chưa có dữ liệu"
+
+    return tong_doanh_thu, tong_luot_xe, loi_pho_bien
+
+
+def stats_doanh_thu_theo_ky(ky_bao_cao='tuan', tu_ngay=None, den_ngay=None):
+    """Thống kê doanh thu theo Tuần / Tháng / Quý dùng func.extract giống project mẫu"""
+    if ky_bao_cao == 'tuan':
+        # Gom nhóm theo tuần trong năm
+        ky_col = func.extract('week', HoaDon.ngayThanhToan)
+        prefix = "Tuần "
+    elif ky_bao_cao == 'quy':
+        # Gom nhóm theo quý trong năm
+        ky_col = func.extract('quarter', HoaDon.ngayThanhToan)
+        prefix = "Quý "
+    else:
+        # Mặc định: gom nhóm theo tháng
+        ky_col = func.extract('month', HoaDon.ngayThanhToan)
+        prefix = "Tháng "
+
+    query = db.session.query(
+        ky_col.label('ky'),
+        func.sum(HoaDon.tongTien).label('doanh_thu')
+    )
+    query = _loc_theo_ngay(query, HoaDon.ngayThanhToan, tu_ngay, den_ngay)
+    rows = query.group_by(ky_col).order_by(ky_col.asc()).all()
+
+    labels = [f"{prefix}{int(r.ky)}" for r in rows]
+    values = [float(r.doanh_thu) for r in rows]
+    return labels, values
+
+
+def stats_ty_le_loai_xe(tu_ngay=None, den_ngay=None):
+    """Đếm số lượng xe theo từng loại xe (tương tự count_product_by_cate ở project mẫu)"""
+    query = (
+        db.session.query(Xe.loaiXe, func.count(PhieuTiepNhan.id))
+        .join(PhieuTiepNhan, PhieuTiepNhan.xe_id == Xe.id)
+    )
+    query = _loc_theo_ngay(query, PhieuTiepNhan.ngayTiepNhan, tu_ngay, den_ngay)
+    return query.group_by(Xe.loaiXe).all()
+
+# --- NGHIỆP VỤ LINH KIỆN & QUY ĐỊNH ---
+
+DANH_MUC_LINH_KIEN = [
+    {"maDanhMuc": "NHOT", "tenDanhMuc": "Dầu nhớt & Lọc"},
+    {"maDanhMuc": "PHANH", "tenDanhMuc": "Phanh & Gầm"},
+    {"maDanhMuc": "DIEN", "tenDanhMuc": "Điện & Đánh lửa"},
+    {"maDanhMuc": "KHAC", "tenDanhMuc": "Làm mát & Khác"},
+]
+
+DANH_MUC_MAP = {dm["maDanhMuc"]: dm["tenDanhMuc"] for dm in DANH_MUC_LINH_KIEN}
+
+
+def cap_nhat_quy_dinh(so_xe_nhan, ty_le_vat):
+    """Cập nhật quy định số xe nhận tối đa và tỷ lệ thuế VAT"""
+    qd = get_quy_dinh()
+    qd.soXeNhanToiDa = int(so_xe_nhan)
+    qd.tyLeVAT = float(ty_le_vat)
+    db.session.commit()
+    return True, "Đã lưu quy định hệ thống thành công!"
+
+
+def load_linh_kien_loc(kw=None, danh_muc=None):
+    """Tìm kiếm và lọc linh kiện theo mã/tên và danh mục"""
+    query = LinhKien.query
+
+    if danh_muc:
+        query = query.filter(LinhKien.danhMuc == danh_muc.strip())
+
+    if kw:
+        kw = kw.strip()
+        query = query.filter(
+            or_(
+                LinhKien.maLinhKien.ilike(f"%{kw}%"),
+                LinhKien.tenLinhKien.ilike(f"%{kw}%")
+            )
+        )
+
+    rows = query.order_by(LinhKien.id.desc()).all()
+    return [
+        {
+            "id": lk.id,
+            "maLinhKien": lk.maLinhKien,
+            "tenLinhKien": lk.tenLinhKien,
+            "danhMuc": lk.danhMuc,
+            "tenDanhMuc": DANH_MUC_MAP.get(lk.danhMuc, lk.danhMuc),
+            "donGia": lk.donGia,
+            "soLuongTon": lk.soLuongTon
+        }
+        for lk in rows
+    ]
+
+
+def them_linh_kien_moi(ma_lk, ten_lk, danh_muc, don_gia, so_luong_ton):
+    """Thêm một linh kiện mới vào kho"""
+    ma_lk = ma_lk.strip().upper()
+    if LinhKien.query.filter_by(maLinhKien=ma_lk).first():
+        return False, f"Mã linh kiện {ma_lk} đã tồn tại!"
+
+    lk = LinhKien(
+        maLinhKien=ma_lk,
+        tenLinhKien=ten_lk.strip(),
+        danhMuc=danh_muc.strip(),
+        donGia=float(don_gia),
+        soLuongTon=int(so_luong_ton)
+    )
+    db.session.add(lk)
+    db.session.commit()
+    return True, f"Đã thêm linh kiện {ma_lk} thành công!"
+
+
+def cap_nhat_linh_kien(ma_lk, ten_lk, danh_muc, don_gia, so_luong_ton):
+    """Cập nhật thông tin linh kiện"""
+    lk = LinhKien.query.filter_by(maLinhKien=ma_lk).first()
+    if not lk:
+        return False, "Không tìm thấy linh kiện!"
+
+    lk.tenLinhKien = ten_lk.strip()
+    lk.danhMuc = danh_muc.strip()
+    lk.donGia = float(don_gia)
+    lk.soLuongTon = int(so_luong_ton)
+    db.session.commit()
+    return True, f"Đã cập nhật linh kiện {ma_lk} thành công!"
+
+
+def xoa_linh_kien_theo_ma(ma_lk):
+    """Xóa linh kiện (chỉ cho xóa nếu chưa từng dùng trong phiếu sửa chữa nào)"""
+    lk = LinhKien.query.filter_by(maLinhKien=ma_lk).first()
+    if not lk:
+        return False, "Không tìm thấy linh kiện!"
+
+    if ChiTietLinhKien.query.filter_by(linh_kien_id=lk.id).first():
+        return False, f"Không thể xóa {ma_lk} vì đã được sử dụng trong phiếu sửa chữa!"
+
+    db.session.delete(lk)
+    db.session.commit()
+    return True, f"Đã xóa linh kiện {ma_lk} thành công!"
+
 # if __name__ =='__main__':
 #     with app.app_context():
 #         print(load_phieu_tiep_nhan(kw))
