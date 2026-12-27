@@ -1,260 +1,279 @@
 {% extends 'layout/base.html' %}
 
-{% block title %}Sửa chữa &amp; Linh kiện - AutoCare Pro{% endblock %}
+{% block title %}Sửa chữa - Triple V{% endblock %}
 
 {% block content %}
-<!-- Tiêu đề trang -->
-<div class="mb-4">
+<div class="mb-3">
     <h3 class="fw-bold mb-1">Quản lý Sửa chữa &amp; Sử dụng linh kiện</h3>
-    <p class="text-muted mb-0">Lập phiếu sửa từ phiếu tiếp nhận, thêm hạng mục tiền công và linh kiện sử dụng</p>
 </div>
 
-<!-- Thông báo Flash -->
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    {% for category, message in messages %}
-      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-      </div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
-
 <div class="row g-4">
-    <!-- CỘT TRÁI: PHIẾU TIẾP NHẬN CHỜ LẬP PSC + DANH SÁCH PHIẾU SỬA -->
-    <div class="col-md-4">
-        <!-- Khối 1: Phiếu tiếp nhận chờ lập phiếu sửa -->
-        <div class="card border-0 shadow-sm rounded-3 mb-4">
-            <div class="card-body p-3">
+    <!-- Cột trái -->
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0 text-primary">
-                        <i class="bi bi-inbox me-1"></i> Phiếu tiếp nhận chờ lập PSC
-                    </h6>
-                    <span class="badge bg-primary-subtle text-primary rounded-pill">{{ danh_sach_tiep_nhan_cho|length }} xe</span>
+                    <h6 class="fw-bold mb-0">Phiếu tiếp nhận chờ lập PSC</h6>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">
+                        {{ danh_sach_tiep_nhan_cho|length }} xe
+                    </span>
                 </div>
 
                 {% if danh_sach_tiep_nhan_cho %}
                 <div class="list-group list-group-flush">
-                    {% for ptn, kh, xe in danh_sach_tiep_nhan_cho %}
-                    <div class="list-group-item px-0 py-2">
-                        <div class="d-flex justify-content-between align-items-center gap-2">
-                            <div>
-                                <div class="fw-semibold text-primary small">{{ ptn.maPhieuTN }}</div>
-                                <div class="fw-semibold small">{{ xe.tenXe }} - {{ xe.bienSo }}</div>
-                                <small class="text-muted d-block">{{ kh.hoTen }}</small>
-                                <small class="text-secondary fst-italic">{{ ptn.loiMoTa }}</small>
-                            </div>
-                            <form method="post" action="/sua-chua/tao-tu-tiep-nhan">
-                                <input type="hidden" name="ma_ptn" value="{{ ptn.maPhieuTN }}">
-                                <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">
-                                    Lập PSC
-                                </button>
-                            </form>
+                    {% for ptn in danh_sach_tiep_nhan_cho %}
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold text-primary">{{ ptn.maPhieu }}</div>
+                            <small class="text-muted d-block">{{ ptn.xe.tenXe }} ({{ ptn.xe.bienSoXe }})</small>
+                            <small class="text-danger-emphasis d-block mt-1">
+                                <strong>Lỗi:</strong> {{ ptn.loiMoTa or 'Không có mô tả' }}
+                            </small>
                         </div>
+                        <form method="post" action="/sua-chua/tao-tu-tiep-nhan">
+                            <input type="hidden" name="ma_ptn" value="{{ ptn.maPhieu }}">
+                            <button type="submit" class="btn btn-sm btn-primary">Lập PSC</button>
+                        </form>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="alert alert-secondary small mb-0">
-                    Không có phiếu tiếp nhận nào đang chờ.
-                </div>
+                <small class="text-muted">Không có phiếu tiếp nhận nào đang chờ.</small>
                 {% endif %}
             </div>
         </div>
 
-        <!-- Khối 2: Danh sách phiếu sửa chữa -->
         <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-body p-3">
-                <h6 class="fw-bold mb-3">
-                    <i class="bi bi-list-ul me-1"></i> Danh sách phiếu sửa chữa
-                </h6>
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Danh sách phiếu sửa chữa</h6>
 
                 {% if danh_sach_phieu_sua %}
-                <div class="d-grid gap-2">
-                    {% for psc, ptn, kh, xe in danh_sach_phieu_sua %}
+                <div class="list-group gap-2">
+                    {% for psc in danh_sach_phieu_sua %}
+                    {% set is_active = phieu_dang_chon and phieu_dang_chon.maPhieuSua == psc.maPhieuSua %}
                     <a href="/sua-chua?ma_psc={{ psc.maPhieuSua }}"
-                       class="card text-decoration-none text-dark {% if phieu_dang_chon and phieu_dang_chon[0].maPhieuSua == psc.maPhieuSua %}border-primary bg-primary-subtle{% else %}border-light-subtle{% endif %}">
-                        <div class="card-body p-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary">{{ psc.maPhieuSua }}</span>
-                                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ psc.trangThai }}</span>
-                            </div>
-                            <div class="fw-semibold small">{{ xe.tenXe }} - {{ xe.bienSo }}</div>
-                            <div class="d-flex justify-content-between align-items-center mt-1">
-                                <small class="text-muted">{{ kh.hoTen }}</small>
-                                <small class="fw-bold text-primary">{{ "{:,.0f}".format(psc.tongTien) }} đ</small>
-                            </div>
+                       class="list-group-item list-group-item-action rounded-3 border {{ 'border-primary bg-primary-subtle' if is_active else '' }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-primary">{{ psc.maPhieuSua }}</span>
+                            <span class="badge rounded-pill {{ 'bg-success-subtle text-success' if psc.trangThai == 'Đã thanh toán' else ('bg-warning-subtle text-warning' if psc.trangThai == 'Hoàn tất' else 'bg-primary-subtle text-primary') }}">
+                                {{ psc.trangThai }}
+                            </span>
+                        </div>
+                        <div class="small mt-1">
+                            {{ psc.phieu_tiep_nhan.xe.tenXe }} - {{ psc.phieu_tiep_nhan.xe.bienSoXe }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small mt-1">
+                            <span class="text-muted">{{ psc.phieu_tiep_nhan.khach_hang.hoTen }}</span>
+                            <span class="fw-semibold text-primary">{{ "{:,.0f}".format(psc.tinhTongTien()) }} đ</span>
                         </div>
                     </a>
                     {% endfor %}
                 </div>
                 {% else %}
-                <div class="alert alert-warning small mb-0">
-                    Chưa có phiếu sửa chữa nào!
+                <small class="text-muted">Chưa có phiếu sửa chữa nào.</small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-4">
+                {% if phieu_dang_chon %}
+                {% set tien_lk = phieu_dang_chon.tinhTienLinhKien() %}
+                {% set tien_cong = phieu_dang_chon.tinhTienCong() %}
+                {% set tong_cong = phieu_dang_chon.tinhTongTien() %}
+
+                <div class="pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <h4 class="fw-bold text-primary mb-0">Phiếu sửa chữa: {{ phieu_dang_chon.maPhieuSua }}</h4>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary">{{ phieu_dang_chon.trangThai }}</span>
+                    </div>
+                    <small class="text-muted">
+                        Xe: {{ phieu_dang_chon.phieu_tiep_nhan.xe.tenXe }} ({{ phieu_dang_chon.phieu_tiep_nhan.xe.bienSoXe }})
+                        | Khách: {{ phieu_dang_chon.phieu_tiep_nhan.khach_hang.hoTen }}
+                        | Ngày lập: {{ phieu_dang_chon.ngayTao.strftime('%d/%m/%Y') }}
+                    </small>
+                </div>
+
+                <div class="alert alert-warning border-warning-subtle rounded-0 py-2 px-3 mb-4 small">
+                    <span class="fw-semibold">Lỗi / tình trạng xe khi tiếp nhận:</span>
+                    {{ phieu_dang_chon.phieu_tiep_nhan.loiMoTa or 'Không có mô tả lỗi' }}
+                </div>
+
+                <!-- Form gộp: Hạng mục + Linh kiện + SL -->
+                {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
+                <form method="post" action="/sua-chua/them-dong" class="row g-2 mb-3">
+                    <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">Hạng mục</label>
+                        <select id="selectHangMuc" name="hang_muc_id" class="form-select" required>
+                            <option value="">-- Chọn hạng mục --</option>
+                            {% for hm in danh_sach_hang_muc %}
+                            <option value="{{ hm.id }}" data-ten="{{ hm.tenHangMuc|lower }}">{{ hm.tenHangMuc }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">Linh kiện</label>
+                        <select id="selectLinhKien" name="ma_linh_kien" class="form-select" required>
+                            <option value="">-- Chọn linh kiện --</option>
+                            {% for lk in danh_sach_linh_kien %}
+                            <option value="{{ lk.maLinhKien }}"
+                                    data-ten="{{ lk.tenLinhKien|lower }}"
+                                    data-het="{{ '1' if lk.soLuongTon <= 0 else '0' }}"
+                                    {{ 'disabled' if lk.soLuongTon <= 0 else '' }}>
+                                {{ lk.tenLinhKien }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">SL</label>
+                        <input type="number" name="so_luong" class="form-control" value="1" min="1" required>
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">+ Thêm</button>
+                    </div>
+                </form>
+                {% endif %}
+
+                <!-- Bảng chi tiết đồng bộ -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th class="text-center" style="width: 55px;">STT</th>
+                                <th>Hạng mục</th>
+                                <th>Linh kiện</th>
+                                <th class="text-center" style="width: 65px;">SL</th>
+                                <th class="text-end" style="width: 120px;">Đơn giá</th>
+                                <th class="text-end" style="width: 130px;">Chi phí</th>
+                                <th class="text-center" style="width: 75px;">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ct_hm in phieu_dang_chon.chi_tiet_hang_muc %}
+                            {% set lk_item = phieu_dang_chon.chi_tiet_linh_kien | selectattr('chi_tiet_phieu_sua_id', 'equalto', ct_hm.id) | first %}
+                            <tr>
+                                <td class="text-center">{{ loop.index }}</td>
+                                <td>{{ ct_hm.hang_muc.tenHangMuc }}</td>
+                                <td>{{ lk_item.linh_kien.tenLinhKien if lk_item else '—' }}</td>
+                                <td class="text-center">{{ lk_item.soLuong if lk_item else 0 }}</td>
+                                <td class="text-end">{{ "{:,.0f}".format(lk_item.donGiaSuDung) if lk_item else '0' }} đ</td>
+                                <td class="text-end fw-semibold">{{ "{:,.0f}".format(lk_item.tinhThanhTien()) if lk_item else '0' }} đ</td>
+                                <td class="text-center">
+                                    {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
+                                    <form method="post" action="/sua-chua/xoa-dong/{{ ct_hm.id }}" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3">Chưa có dòng sửa chữa nào.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tổng kết tiền -->
+                <div class="bg-light border rounded-3 p-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Tiền linh kiện:</span>
+                        <span class="fw-semibold">{{ "{:,.0f}".format(tien_lk) }} đ</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tiền công (5% linh kiện):</span>
+                        <span class="fw-semibold">{{ "{:,.0f}".format(tien_cong) }} đ</span>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold fs-6">Tổng cộng:</span>
+                        <span class="fw-bold fs-5 text-primary">{{ "{:,.0f}".format(tong_cong) }} đ</span>
+                    </div>
+                </div>
+
+                {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
+                <form method="post" action="/sua-chua/hoan-tat/{{ phieu_dang_chon.maPhieuSua }}" class="mt-3 text-end">
+                    <button type="submit" class="btn btn-success px-4 fw-semibold">
+                        Tạo phiếu sửa
+                    </button>
+                </form>
+                {% elif phieu_dang_chon.trangThai == 'Hoàn tất' %}
+                <div class="alert alert-success mt-3 mb-0 py-2 small">
+                    Phiếu đã hoàn tất và đã chuyển sang danh sách chờ của Thu ngân.
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-center text-muted py-5">
+                    Chọn một phiếu sửa chữa ở cột bên trái để lập dòng sửa chữa.
                 </div>
                 {% endif %}
             </div>
         </div>
     </div>
-
-    <!-- CỘT PHẢI: CHI TIẾT PHIẾU SỬA CHỮA ĐANG CHỌN -->
-    <div class="col-md-8">
-        <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-body p-4">
-                {% if phieu_dang_chon %}
-                    {% set psc, ptn, kh, xe = phieu_dang_chon %}
-                    <!-- Đầu phiếu sửa -->
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-3 mb-4">
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h4 class="fw-bold text-primary mb-0">Phiếu sửa chữa: {{ psc.maPhieuSua }}</h4>
-                                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ psc.trangThai }}</span>
-                            </div>
-                            <div class="text-muted small">
-                                <strong>Xe:</strong> {{ xe.tenXe }} ({{ xe.bienSo }}) &nbsp;|&nbsp;
-                                <strong>Khách:</strong> {{ kh.hoTen }} &nbsp;|&nbsp;
-                                <strong>Ngày lập:</strong> {{ psc.ngayLap.strftime('%d/%m/%Y') }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- PHẦN 1: HẠNG MỤC SỬA CHỮA (TIỀN CÔNG) -->
-                    <div class="mb-4">
-                        <h6 class="fw-bold mb-2">Hạng mục sửa chữa (Tiền công)</h6>
-
-                        <form method="post" action="/sua-chua/them-hang-muc" class="row g-2 mb-3">
-                            <input type="hidden" name="ma_psc" value="{{ psc.maPhieuSua }}">
-                            <div class="col-md-7">
-                                <input type="text" name="ten_hang_muc" class="form-control form-control-sm" placeholder="Tên hạng mục..." required>
-                            </div>
-                            <div class="col-md-3">
-                                <input type="number" name="tien_cong" class="form-control form-control-sm" placeholder="Tiền công (đ)" min="0" required>
-                            </div>
-                            <div class="col-md-2">
-                                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+ Thêm</button>
-                            </div>
-                        </form>
-
-                        <div class="table-responsive border rounded-2">
-                            <table class="table table-sm align-middle mb-0 small">
-                                <thead class="table-light text-secondary">
-                                    <tr>
-                                        <th class="px-3">Hạng mục</th>
-                                        <th class="text-end px-3">Tiền công</th>
-                                        <th class="text-center" style="width: 60px;">Xóa</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% if chi_tiet_hang_muc %}
-                                        {% for hm in chi_tiet_hang_muc %}
-                                        <tr>
-                                            <td class="px-3">{{ hm.tenHangMuc }}</td>
-                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(hm.tienCong) }} đ</td>
-                                            <td class="text-center">
-                                                <form method="post" action="/sua-chua/xoa-hang-muc/{{ hm.id }}" class="d-inline">
-                                                    <button type="submit" class="btn btn-link text-danger p-0" title="Xóa">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    {% else %}
-                                        <tr>
-                                            <td colspan="3" class="text-center text-muted py-2">Chưa có hạng mục nào.</td>
-                                        </tr>
-                                    {% endif %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- PHẦN 2: LINH KIỆN SỬ DỤNG -->
-                    <div class="mb-4">
-                        <h6 class="fw-bold mb-2">Linh kiện sử dụng (Tự động trừ tồn kho)</h6>
-
-                        <form method="post" action="/sua-chua/them-linh-kien" class="row g-2 mb-3">
-                            <input type="hidden" name="ma_psc" value="{{ psc.maPhieuSua }}">
-                            <div class="col-md-7">
-                                <select name="ma_linh_kien" class="form-select form-select-sm" required>
-                                    <option value="">-- Chọn linh kiện --</option>
-                                    {% for lk in danh_sach_linh_kien %}
-                                        <option value="{{ lk.maLinhKien }}">
-                                            {{ lk.tenLinhKien }} (Còn: {{ lk.soLuongTon }}) - {{ "{:,.0f}".format(lk.donGia) }} đ
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <input type="number" name="so_luong" class="form-control form-control-sm" value="1" min="1" required>
-                            </div>
-                            <div class="col-md-3">
-                                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+ Thêm LK</button>
-                            </div>
-                        </form>
-
-                        <div class="table-responsive border rounded-2">
-                            <table class="table table-sm align-middle mb-0 small">
-                                <thead class="table-light text-secondary">
-                                    <tr>
-                                        <th class="px-3">Linh kiện</th>
-                                        <th class="text-center">SL</th>
-                                        <th class="text-end">Đơn giá</th>
-                                        <th class="text-end px-3">Thành tiền</th>
-                                        <th class="text-center" style="width: 60px;">Xóa</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% if chi_tiet_linh_kien %}
-                                        {% for ct, lk in chi_tiet_linh_kien %}
-                                        <tr>
-                                            <td class="px-3">{{ lk.tenLinhKien }}</td>
-                                            <td class="text-center">{{ ct.soLuong }}</td>
-                                            <td class="text-end">{{ "{:,.0f}".format(ct.donGia) }} đ</td>
-                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(ct.thanhTien) }} đ</td>
-                                            <td class="text-center">
-                                                <form method="post" action="/sua-chua/xoa-linh-kien/{{ ct.id }}" class="d-inline">
-                                                    <button type="submit" class="btn btn-link text-danger p-0" title="Xóa">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    {% else %}
-                                        <tr>
-                                            <td colspan="5" class="text-center text-muted py-2">Chưa có linh kiện nào.</td>
-                                        </tr>
-                                    {% endif %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- TỔNG CỘNG CUỐI PHIẾU -->
-                    <div class="bg-light rounded-3 p-3 border-top">
-                        <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Tiền công:</span>
-                            <strong class="text-dark">{{ "{:,.0f}".format(psc.tongTienCong) }} đ</strong>
-                        </div>
-                        <div class="d-flex justify-content-between small text-muted mb-2">
-                            <span>Tiền linh kiện:</span>
-                            <strong class="text-dark">{{ "{:,.0f}".format(psc.tongTienLinhKien) }} đ</strong>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                            <span class="fw-bold">Tổng cộng:</span>
-                            <span class="fs-5 fw-bold text-primary">{{ "{:,.0f}".format(psc.tongTien) }} đ</span>
-                        </div>
-                    </div>
-                {% else %}
-                    <div class="alert alert-info mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Hãy nhấn <strong>Lập PSC</strong> ở danh sách <em>Phiếu tiếp nhận chờ lập PSC</em> hoặc chọn một phiếu trong <em>Danh sách phiếu sửa chữa</em> bên trái để bắt đầu cập nhật.
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
 </div>
+
+{% if phieu_dang_chon and phieu_dang_chon.trangThai == 'Đang sửa' %}
+<script>
+const MAP_LK = {
+    "nhớt": ["nhớt", "dầu"],
+    "lọc gió": ["lọc gió", "lọc"],
+    "phanh": ["phanh", "thắng", "má", "bố"],
+    "ắc quy": ["ắc quy", "bình", "điện"],
+    "bugi": ["bugi"],
+    "nồi": ["nhông", "sên", "dĩa", "nồi", "curoa"]
+};
+
+const selHm = document.getElementById("selectHangMuc");
+const selLk = document.getElementById("selectLinhKien");
+
+selHm?.addEventListener("change", () => {
+    const hmText = selHm.options[selHm.selectedIndex]?.dataset.ten || "";
+    const matchedKey = Object.keys(MAP_LK).find(k => hmText.includes(k));
+    const keywords = matchedKey ? MAP_LK[matchedKey] : null;
+
+    selLk.value = "";
+    Array.from(selLk.options).forEach((opt, idx) => {
+        if (idx === 0) return;
+        const lkText = opt.dataset.ten || "";
+        const hetHang = opt.dataset.het === "1";
+        const match = !keywords || keywords.some(kw => lkText.includes(kw));
+        opt.hidden = !match;
+        opt.disabled = !match || hetHang;
+    });
+});
+
+const LOI_XE = {{ (phieu_dang_chon.phieu_tiep_nhan.loiMoTa or '') | lower | tojson }};
+const GOI_Y_HM = [
+    { keys: ["nổ máy", "đề", "ắc quy", "bình", "điện"], match: "ắc quy" },
+    { keys: ["bugi", "đánh lửa"], match: "bugi" },
+    { keys: ["nhớt", "dầu"], match: "nhớt" },
+    { keys: ["phanh", "thắng", "bố"], match: "phanh" },
+    { keys: ["lọc gió", "lọc"], match: "lọc gió" },
+    { keys: ["sên", "nhông", "dĩa", "nồi", "curoa"], match: "nồi" }
+];
+
+if (selHm && LOI_XE) {
+    const rule = GOI_Y_HM.find(r => r.keys.some(k => LOI_XE.includes(k)));
+    if (rule) {
+        const opt = Array.from(selHm.options).find(o => (o.dataset.ten || "").includes(rule.match));
+        if (opt && !selHm.value) {
+            selHm.value = opt.value;
+            selHm.dispatchEvent(new Event("change"));
+        }
+    }
+}
+</script>
+{% endif %}
 {% endblock %}

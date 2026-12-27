@@ -1,209 +1,232 @@
 {% extends 'layout/base.html' %}
 
-{% block title %}Thu ngân & Hóa đơn - AutoCare Pro{% endblock %}
+{% block title %}Thu ngân - Triple V{% endblock %}
 
 {% block content %}
-<!-- Tiêu đề trang -->
-<div class="mb-4">
-    <h3 class="fw-bold mb-1">Thu ngân &amp; Hóa đơn</h3>
-    <p class="text-muted mb-0">Lập hóa đơn tự động tính thuế VAT, chọn phương thức thanh toán và in hóa đơn</p>
+<div class="mb-3">
+    <h3 class="fw-bold mb-1">Thanh toán &amp; Xuất hóa đơn</h3>
 </div>
 
 <div class="row g-4">
-    <!-- Cột trái: Phiếu sửa chờ thanh toán + Lịch sử hóa đơn đã thu -->
-    <div class="col-md-7">
-        <!-- Bảng 1: Phiếu sửa chờ thanh toán -->
-        <div class="card border-0 shadow-sm rounded-3 mb-4">
-            <div class="card-body p-4">
+    <!-- Cột trái: Danh sách chờ thanh toán + Lịch sử hóa đơn -->
+    <div class="col-lg-4 d-flex flex-column gap-4 d-print-none">
+        <div class="card border rounded-0 shadow-none bg-white">
+            <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="card-title fw-bold mb-0">Phiếu sửa chờ thanh toán</h5>
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-1 rounded-pill">
-                        VAT: {{ vat }}%
+                    <h6 class="fw-bold mb-0">Phiếu chờ thanh toán</h6>
+                    <span class="badge bg-warning-subtle text-warning rounded-pill">
+                        {{ danh_sach_cho|length }} phiếu
                     </span>
                 </div>
 
                 {% if danh_sach_cho %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light text-secondary small text-uppercase">
-                            <tr>
-                                <th>Mã PSC</th>
-                                <th>Xe / Khách hàng</th>
-                                <th>Tạm tính</th>
-                                <th class="text-end">Chọn</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for p in danh_sach_cho %}
-                            <tr>
-                                <td class="fw-semibold text-primary">{{ p.maPhieuSua }}</td>
-                                <td>
-                                    <div class="fw-semibold">{{ p.ten_xe }}</div>
-                                    <small class="text-muted">{{ p.ten_khach_hang }}</small>
-                                </td>
-                                <td class="fw-semibold">{{ "{:,.0f}".format(p.tam_tinh) }} đ</td>
-                                <td class="text-end">
-                                    <a href="/thu-ngan?ma_psc={{ p.maPhieuSua }}" class="btn btn-primary btn-sm px-3">
-                                        Chọn
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <div class="list-group gap-2">
+                    {% for psc in danh_sach_cho %}
+                    {% set is_active = (not hoa_don_dang_chon) and phieu_dang_chon and phieu_dang_chon.maPhieuSua == psc.maPhieuSua %}
+                    <a href="/thu-ngan?ma_psc={{ psc.maPhieuSua }}"
+                       class="list-group-item list-group-item-action rounded-0 border {{ 'border-dark bg-light' if is_active else '' }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">{{ psc.maPhieuSua }}</span>
+                            <span class="badge rounded-0 bg-warning-subtle text-warning">{{ psc.trangThai }}</span>
+                        </div>
+                        <div class="small mt-1">
+                            {{ psc.phieu_tiep_nhan.xe.tenXe }} - {{ psc.phieu_tiep_nhan.xe.bienSoXe }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small mt-1">
+                            <span class="text-muted">{{ psc.phieu_tiep_nhan.khach_hang.hoTen }}</span>
+                            <span class="fw-semibold">{{ "{:,.0f}".format(psc.tinhTongTien()).replace(",", ".") }} đ</span>
+                        </div>
+                    </a>
+                    {% endfor %}
                 </div>
                 {% else %}
-                <div class="alert alert-warning mb-0">
-                    Chưa có phiếu sửa nào đang chờ thanh toán!
-                </div>
+                <small class="text-muted">Chưa có phiếu sửa nào hoàn tất chờ thanh toán.</small>
                 {% endif %}
             </div>
         </div>
 
-        <!-- Bảng 2: Lịch sử hóa đơn đã thu -->
-        <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-body p-4">
-                <h5 class="card-title fw-bold mb-3">Lịch sử hóa đơn đã thu</h5>
-
+        <div class="card border rounded-0 shadow-none bg-white">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Hóa đơn đã xuất</h6>
                 {% if lich_su_hoa_don %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light text-secondary small text-uppercase">
-                            <tr>
-                                <th>Mã HĐ</th>
-                                <th>Ngày TT</th>
-                                <th>Phương thức</th>
-                                <th>Tổng tiền</th>
-                                <th class="text-center">In</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for hd in lich_su_hoa_don %}
-                            <tr>
-                                <td class="fw-semibold text-primary">{{ hd.maHoaDon }}</td>
-                                <td class="small">{{ hd.ngayThanhToan }}</td>
-                                <td>
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill">
-                                        {{ hd.phuongThuc }}
-                                    </span>
-                                </td>
-                                <td class="fw-semibold">{{ "{:,.0f}".format(hd.tongTien) }} đ</td>
-                                <td class="text-center">
-                                    <a href="/hoa-don/in/{{ hd.maHoaDon }}" class="btn btn-outline-secondary btn-sm" title="In hóa đơn">
-                                        <i class="bi bi-printer"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                <div class="list-group gap-2 small">
+                    {% for hd in lich_su_hoa_don %}
+                    {% set is_hd_active = hoa_don_dang_chon and hoa_don_dang_chon.maHoaDon == hd.maHoaDon %}
+                    <a href="/thu-ngan?ma_hd={{ hd.maHoaDon }}"
+                       class="list-group-item list-group-item-action rounded-0 border {{ 'border-dark bg-light' if is_hd_active else '' }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">{{ hd.maHoaDon }}</span>
+                            <span class="fw-semibold text-success">{{ "{:,.0f}".format(hd.tongTien).replace(",", ".") }} đ</span>
+                        </div>
+                        <div class="text-muted">
+                            {{ hd.phieu_sua_chua.maPhieuSua }} | {{ hd.phuongThuc.value }}
+                        </div>
+                    </a>
+                    {% endfor %}
                 </div>
                 {% else %}
-                <div class="alert alert-secondary mb-0">
-                    Chưa có hóa đơn nào được thanh toán.
-                </div>
+                <small class="text-muted">Chưa có hóa đơn nào.</small>
                 {% endif %}
             </div>
         </div>
     </div>
 
-    <!-- Cột phải: Lập hóa đơn thanh toán -->
-    <div class="col-md-5">
-        <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-body p-4">
-                <h5 class="card-title fw-bold mb-1">Lập hóa đơn thanh toán</h5>
-
-                {% if phieu_dang_chon %}
-                    <p class="text-muted small mb-3">
-                        {{ phieu_dang_chon.maPhieuSua }} &bull; {{ phieu_dang_chon.ten_khach_hang }} &bull; {{ phieu_dang_chon.bien_so }}
-                    </p>
-
-                    <!-- PHẦN MỚI THÊM: Chi tiết linh kiện / hạng mục đã sửa -->
-                    <div class="mb-3">
-                        <div class="small fw-semibold text-secondary mb-2">
-                            <i class="bi bi-list-check me-1"></i> Chi tiết linh kiện &amp; hạng mục đã sửa
-                        </div>
-                        {% if chi_tiet_linh_kien %}
-                        <div class="table-responsive border rounded-2">
-                            <table class="table table-sm align-middle mb-0 small">
-                                <thead class="table-light text-secondary">
-                                    <tr>
-                                        <th>Tên linh kiện / Hạng mục</th>
-                                        <th class="text-center">SL</th>
-                                        <th class="text-end">Đơn giá</th>
-                                        <th class="text-end">Thành tiền</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for item in chi_tiet_linh_kien %}
-                                    <tr>
-                                        <td>{{ item.ten }}</td>
-                                        <td class="text-center">{{ item.so_luong }}</td>
-                                        <td class="text-end">{{ "{:,.0f}".format(item.don_gia) }}</td>
-                                        <td class="text-end fw-semibold">{{ "{:,.0f}".format(item.so_luong * item.don_gia) }} đ</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        {% else %}
-                        <div class="text-muted small fst-italic border rounded-2 p-2 bg-light">
-                            Chưa có linh kiện nào được ghi nhận.
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- Tổng hợp chi phí -->
-                    <div class="border-top pt-3 mb-3">
-                        <div class="d-flex justify-content-between mb-2 small">
-                            <span class="text-muted">Tiền công</span>
-                            <span class="fw-semibold">{{ "{:,.0f}".format(phieu_dang_chon.tien_cong) }} đ</span>
-                        </div>
-                        <div class="d-flex justify-content-between mb-2 small">
-                            <span class="text-muted">Tiền linh kiện</span>
-                            <span class="fw-semibold">{{ "{:,.0f}".format(phieu_dang_chon.tien_linh_kien) }} đ</span>
-                        </div>
-                        <div class="d-flex justify-content-between mb-2 small">
-                            <span class="text-muted">Thuế VAT ({{ vat }}%)</span>
-                            <span class="fw-semibold text-warning">{{ "{:,.0f}".format(phieu_dang_chon.thue_vat) }} đ</span>
-                        </div>
-                        <div class="d-flex justify-content-between border-top pt-2 mt-2">
-                            <span class="fw-bold fs-6">Tổng tiền</span>
-                            <span class="fw-bold fs-5 text-dark">{{ "{:,.0f}".format(phieu_dang_chon.tong_tien) }} đ</span>
-                        </div>
-                    </div>
-
-                    <!-- Form chọn phương thức thanh toán và lưu hóa đơn -->
-                    <form method="post" action="/thu-ngan/thanh-toan">
-                        <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <input type="radio" class="btn-check" name="phuong_thuc" id="ptTienMat" value="TIEN_MAT" checked>
-                                <label class="btn btn-outline-primary w-100 btn-sm py-2" for="ptTienMat">
-                                    <i class="bi bi-cash me-1"></i> Tiền mặt
-                                </label>
-                            </div>
-                            <div class="col-6">
-                                <input type="radio" class="btn-check" name="phuong_thuc" id="ptNganHang" value="NGAN_HANG">
-                                <label class="btn btn-outline-secondary w-100 btn-sm py-2" for="ptNganHang">
-                                    <i class="bi bi-bank me-1"></i> Ngân hàng
-                                </label>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                            <i class="bi bi-printer me-1"></i> Lưu &amp; In hóa đơn
-                        </button>
-                    </form>
+    <!-- Cột phải: Khung lập / xem lại hóa đơn theo mẫu -->
+    <div class="col-lg-8">
+        <div class="card border rounded-0 shadow-none bg-white">
+            <div class="card-header bg-light fw-bold border-bottom rounded-0 py-3 px-4">
+                {% if hoa_don_dang_chon %}
+                    Hóa đơn {{ hoa_don_dang_chon.maHoaDon }} ({{ hoa_don_dang_chon.trangThai }})
                 {% else %}
-                    <div class="alert alert-info mt-3 mb-0 small">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Vui lòng nhấn nút <strong>Chọn</strong> ở bảng <em>Phiếu sửa chờ thanh toán</em> bên trái để xem chi tiết linh kiện và lập hóa đơn.
+                    Lập hóa đơn thanh toán
+                {% endif %}
+            </div>
+
+            <div class="card-body p-4">
+                {% if phieu_dang_chon %}
+                {% set hd = hoa_don_dang_chon %}
+                {% set tien_lk = hd.tienLinhKien if hd else phieu_dang_chon.tinhTienLinhKien() %}
+                {% set tien_cong = hd.tienCong if hd else phieu_dang_chon.tinhTienCong() %}
+                {% set vat_rate = hd.thueSuatVAT if hd else vat %}
+                {% set tam_tinh = tien_lk + tien_cong %}
+                {% set tien_vat = hd.tienThue if hd else (tam_tinh * (vat_rate / 100.0)) %}
+                {% set tong_hd = hd.tongTien if hd else (tam_tinh + tien_vat) %}
+
+                <div class="mb-3 small text-dark">
+                    {{ phieu_dang_chon.maPhieuSua }} &bull;
+                    {{ phieu_dang_chon.phieu_tiep_nhan.khach_hang.hoTen }} &bull;
+                    {{ phieu_dang_chon.phieu_tiep_nhan.xe.bienSoXe }}
+                    {% if hd %}
+                        &bull; {{ hd.phuongThuc.value }} &bull; {{ hd.ngayThanhToan.strftime('%d/%m/%Y %H:%M') }}
+                    {% endif %}
+                </div>
+
+                <div class="fw-bold small mb-2">Chi tiết linh kiện &amp; hạng mục đã sửa</div>
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle mb-0 small">
+                        <thead class="table-light text-center">
+                            <tr>
+                                <th style="width: 60px;">STT</th>
+                                <th>Hạng mục</th>
+                                <th style="width: 130px;">Đơn giá</th>
+                                <th>Linh kiện</th>
+                                <th style="width: 130px;">Chi phí</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ct_hm in phieu_dang_chon.chi_tiet_hang_muc %}
+                            {% set lk_item = phieu_dang_chon.chi_tiet_linh_kien | selectattr('chi_tiet_phieu_sua_id', 'equalto', ct_hm.id) | first %}
+                            <tr>
+                                <td class="text-center">{{ loop.index }}</td>
+                                <td>{{ ct_hm.hang_muc.tenHangMuc }}</td>
+                                <td class="text-end">
+                                    {{ "{:,.0f}".format(lk_item.donGiaSuDung).replace(",", ".") if lk_item else '0' }} đ
+                                </td>
+                                <td>
+                                    {{ lk_item.linh_kien.tenLinhKien if lk_item else '—' }}
+                                    {% if lk_item and lk_item.soLuong > 1 %}
+                                        <span class="text-muted">x{{ lk_item.soLuong }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {{ "{:,.0f}".format(lk_item.tinhThanhTien()).replace(",", ".") if lk_item else '0' }} đ
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">Không có chi tiết.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mb-4 small">
+                    <div class="d-flex justify-content-between py-2">
+                        <span>Tiền công</span>
+                        <span>{{ "{:,.0f}".format(tien_cong).replace(",", ".") }} đ</span>
                     </div>
+                    <div class="d-flex justify-content-between py-2">
+                        <span>Tiền linh kiện</span>
+                        <span>{{ "{:,.0f}".format(tien_lk).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2">
+                        <span>Thuế VAT ({{ vat_rate|int if vat_rate == (vat_rate|int) else vat_rate }}%)</span>
+                        <span>{{ "{:,.0f}".format(tien_vat).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="d-flex justify-content-between pt-2 mt-1 border-top border-dark fw-bold fs-6">
+                        <span>Tổng tiền</span>
+                        <span>{{ "{:,.0f}".format(tong_hd).replace(",", ".") }} đ</span>
+                    </div>
+                </div>
+
+                {% if hd %}
+                <div class="d-print-none">
+                    <button type="button"
+                            class="btn btn-success rounded-0 w-100 py-2 fw-semibold"
+                            onclick="window.print()">
+                        In hóa đơn
+                    </button>
+                </div>
+                {% else %}
+                <form method="post" action="/thu-ngan/thanh-toan" id="formThanhToan" class="d-print-none">
+                    <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
+                    <input type="hidden" name="phuong_thuc" id="inputPhuongThuc" value="TIEN_MAT">
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <button type="button"
+                                    id="btnTienMat"
+                                    class="btn btn-success rounded-0 w-100 py-2 fw-semibold"
+                                    onclick="chonPhuongThuc('TIEN_MAT')">
+                                Tiền mặt
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button"
+                                    id="btnNganHang"
+                                    class="btn btn-outline-success rounded-0 w-100 py-2 fw-semibold"
+                                    onclick="chonPhuongThuc('CHUYEN_KHOAN')">
+                                Ngân hàng
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-success rounded-0 w-100 py-2 fw-semibold">
+                        Lưu &amp; In hóa đơn
+                    </button>
+                </form>
+                {% endif %}
+                {% else %}
+                <div class="text-center text-muted py-5">
+                    Chọn một phiếu sửa chữa đã hoàn tất hoặc một hóa đơn đã xuất ở cột bên trái.
+                </div>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+
+<script>
+function chonPhuongThuc(pt) {
+    const input = document.getElementById("inputPhuongThuc");
+    const btnTM = document.getElementById("btnTienMat");
+    const btnNH = document.getElementById("btnNganHang");
+    if (!input || !btnTM || !btnNH) return;
+
+    input.value = pt;
+    if (pt === "CHUYEN_KHOAN") {
+        btnNH.classList.remove("btn-outline-success");
+        btnNH.classList.add("btn-success");
+        btnTM.classList.remove("btn-success");
+        btnTM.classList.add("btn-outline-success");
+    } else {
+        btnTM.classList.remove("btn-outline-success");
+        btnTM.classList.add("btn-success");
+        btnNH.classList.remove("btn-success");
+        btnNH.classList.add("btn-outline-success");
+    }
+}
+</script>
 {% endblock %}

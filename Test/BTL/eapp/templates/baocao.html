@@ -7,15 +7,13 @@
 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
     <div>
         <h3 class="fw-bold mb-1">Báo cáo Thống kê</h3>
-        <p class="text-muted mb-0">Doanh thu theo kỳ, tỷ lệ loại xe và các lỗi thường gặp</p>
     </div>
 
     <form method="get" action="/bao-cao" class="d-flex flex-wrap align-items-center gap-2">
         <!-- Chọn báo cáo theo Tuần / Tháng / Quý -->
-        <select id="kyBaoCaoSelect" name="ky_bao_cao" class="form-select form-select-sm w-auto">
-            <option value="tuan" {% if ky_bao_cao == 'tuan' %}selected{% endif %}>Theo tuần</option>
-            <option value="thang" {% if ky_bao_cao == 'thang' %}selected{% endif %}>Theo tháng</option>
-            <option value="quy" {% if ky_bao_cao == 'quy' %}selected{% endif %}>Theo quý</option>
+        <select id="kyBaoCaoSelect" name="ky_thong_ke" class="form-select form-select-sm w-auto">
+            <option value="NGAY" {% if ky_thong_ke=='NGAY' %}selected{% endif %}>Theo ngày</option>
+            <option value="THANG" {% if ky_thong_ke=='THANG' %}selected{% endif %}>Theo tháng</option>
         </select>
 
         <!-- Chọn khoảng ngày -->
@@ -67,12 +65,9 @@
     <div class="card-body p-4">
         <div class="mb-3">
             <h5 id="tieuDeBieuDo" class="card-title fw-bold mb-1">
-                {% if ky_bao_cao == 'tuan' %}
-                Doanh thu theo tuần
-                {% elif ky_bao_cao == 'thang' %}
-                Doanh thu theo tháng
+                {% if ky_thong_ke == 'THANG' %}Doanh thu theo tháng
                 {% else %}
-                Doanh thu theo quý
+                Doanh thu theo ngày
                 {% endif %}
             </h5>
             <small class="text-muted">Đơn vị tính: VNĐ</small>
@@ -120,12 +115,8 @@
 
     if (kySelect && tieuDe) {
         kySelect.addEventListener('change', function () {
-            if (this.value === 'tuan') {
-                tieuDe.textContent = 'Doanh thu theo tuần';
-            } else if (this.value === 'thang') {
+            if (this.value === 'THANG') {
                 tieuDe.textContent = 'Doanh thu theo tháng';
-            } else if (this.value === 'quy') {
-                tieuDe.textContent = 'Doanh thu theo quý';
             } else {
                 tieuDe.textContent = 'Doanh thu theo ngày';
             }
