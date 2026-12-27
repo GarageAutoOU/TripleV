@@ -18,7 +18,17 @@
 
 <!-- Chia 2 cột bằng row và col-md của Bootstrap -->
 <div class="row g-4">
-    
+        <!-- Thông báo thành công / lỗi -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
     <!-- Cột trái: Form lập phiếu tiếp nhận -->
     <div class="col-md-4">
         <div class="card border-0 shadow-sm rounded-3">
@@ -74,7 +84,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="card-title fw-bold mb-0">Danh sách phiếu tiếp nhận</h5>
                     <form method="get" action="/tiep-nhan" class="d-flex">
-                        <input type="text" name="kw" class="form-control form-control-sm" placeholder="Tìm mã phiếu, biển số, tên KH..." autocomplete="off">
+                        <input type="text" name="kw" value="{{ kw or '' }}" class="form-control form-control-sm" placeholder="Tìm mã phiếu, biển số, tên KH..." autocomplete="off">
                     </form>
                 </div>
 

@@ -53,13 +53,37 @@ def tong_quan():
         values=[]
     )
 
-@app.route("/tiep-nhan")
+@app.route("/tiepnhan")
+def tiep_nhan_view():
+    return render_template("tiepnhan.html")
+
+
+@app.route("/tiep-nhan", methods = ['get', 'post'])
 def tiep_nhan():
+    if request.method == 'POST':
+        ten_kh = request.form.get('ten_khach_hang', '')
+        bien_so = request.form.get('bien_so', '')
+        loai_xe = request.form.get('loai_xe', 'Ô tô')
+        ten_xe = request.form.get('ten_xe', '')
+        loi_mo_ta = request.form.get('loi_mo_ta', '')
+        if not (ten_kh.strip() and bien_so.strip() and ten_xe.strip() and loi_mo_ta.strip()):
+            flash('Vui lòng nhập đầy đủ các trường bắt buộc (*)!', 'danger')
+        else:
+            ok, msg = dao.lap_phieu_tiep_nhan(ten_kh, bien_so, loai_xe, ten_xe, loi_mo_ta)
+            flash(msg, 'success' if ok else 'danger')
+        return redirect('/tiep-nhan')
+
+    kw = request.args.get('kw', '')
+    qd = dao.get_quy_dinh()
+    so_xe_hom_nay = dao.dem_so_xe_hom_nay()
+    danh_sach_phieu = dao.load_phieu_tiep_nhan(kw=kw)
+
     return render_template(
         "tiepnhan.html",
-        danh_sach_phieu=[],
-        so_xe_hom_nay=0,
-        gioi_han_xe=30
+        danh_sach_phieu=danh_sach_phieu,
+        so_xe_hom_nay=so_xe_hom_nay,
+        gioi_han_xe=qd.soXeNhanToiDa,
+        kw=kw
     )
 
 @app.route("/thu-ngan")
