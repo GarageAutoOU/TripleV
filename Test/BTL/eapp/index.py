@@ -86,16 +86,16 @@ def tiep_nhan():
         kw=kw
     )
 
-@app.route("/thu-ngan")
-def thu_ngan():
-    return render_template(
-        "thungan.html",
-        vat=5,
-        danh_sach_cho=[],
-        lich_su_hoa_don=[],
-        phieu_dang_chon=None,
-        chi_tiet_linh_kien=[]
-    )
+# @app.route("/thu-ngan")
+# def thu_ngan():
+#     return render_template(
+#         "thungan.html",
+#         vat=5,
+#         danh_sach_cho=[],
+#         lich_su_hoa_don=[],
+#         phieu_dang_chon=None,
+#         chi_tiet_linh_kien=[]
+#     )
 
 @app.route("/bao-cao")
 def bao_cao():
@@ -236,7 +236,44 @@ def xoa_linh_kien(ct_id):
     flash(msg, 'success' if ok else 'danger')
     return redirect(f"/sua-chua?ma_psc={ma_psc}" if ma_psc else "/sua-chua")
 
+@app.route("/thu-ngan")
+@login_required
+def thu_ngan():
+    qd = dao.get_quy_dinh()
+    ma_psc = request.args.get("ma_psc", "").strip()
 
+    danh_sach_cho = dao.load_phieu_cho_thanh_toan()
+    lich_su_hoa_don = dao.load_lich_su_hoa_don()
+
+    phieu_dang_chon = None
+    chi_tiet_linh_kien = []
+    if ma_psc:
+        phieu_dang_chon, chi_tiet_linh_kien = dao.get_chi_tiet_lap_hoa_don(ma_psc)
+
+    return render_template(
+        "thungan.html",
+        vat=qd.tyLeVAT,
+        danh_sach_cho=danh_sach_cho,
+        lich_su_hoa_don=lich_su_hoa_don,
+        phieu_dang_chon=phieu_dang_chon,
+        chi_tiet_linh_kien=chi_tiet_linh_kien
+    )
+
+
+@app.route("/thu-ngan/thanh-toan", methods=["POST"])
+@login_required
+def thu_ngan_thanh_toan():
+    ma_psc = request.form.get("ma_psc", "").strip()
+    phuong_thuc = request.form.get("phuong_thuc", "TIEN_MAT")
+
+    if not ma_psc:
+        flash("Vui lòng chọn phiếu sửa cần thanh toán!", "danger")
+        return redirect("/thu-ngan")
+
+    thu_ngan_id = current_user.id if current_user.is_authenticated else None
+    ok, msg, ma_hd = dao.lap_hoa_don_thanh_toan(ma_psc, phuong_thuc, thu_ngan_id)
+    flash(msg, "success" if ok else "danger")
+    return redirect("/thu-ngan")
 
 if __name__ == "__main__":
 

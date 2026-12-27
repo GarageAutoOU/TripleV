@@ -1,6 +1,6 @@
 from eapp import app, db
 import hashlib
-from eapp.model import User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, PhieuSuaChua, ChiTietHangMuc, ChiTietLinhKien, LinhKien
+from eapp.model import User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, PhieuSuaChua, ChiTietHangMuc, ChiTietLinhKien, LinhKien, HoaDon, PhuongThucThanhToanEnum
 import cloudinary.uploader
 from datetime import date,datetime
 from sqlalchemy import or_
@@ -274,6 +274,142 @@ def xoa_linh_kien_psc(ct_id):
     return True, "Đã xóa linh kiện và hoàn trả tồn kho!", psc.maPhieuSua
 
 
+
+# --- NGHIỆP VỤ THU NGÂN & HÓA ĐƠN ---
+
+def load_phieu_cho_thanh_toan():
+    """Lấy danh sách phiếu sửa đã 'Hoàn tất' nhưng chưa thanh toán"""
+    rows = (
+        db.session.query(PhieuSuaChua, PhieuTiepNhan, KhachHang, Xe)
+        .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
+        .join(KhachHang, PhieuTiepNhan.khach_hang_id == KhachHang.id)
+        .join(Xe, PhieuTiepNhan.xe_id == Xe.id)
+        .filter(PhieuSuaChua.trangThai == 'Hoàn tất')
+        .order_by(PhieuSuaChua.id.desc())
+        .all()
+    )
+    return [
+        {
+            "maPhieuSua": psc.maPhieuSua,
+            "ten_xe": xe.tenXe,
+            "ten_khach_hang": kh.hoTen,
+            "bien_so": xe.bienSo,
+            "tam_tinh": psc.tongTien
+        }
+        for psc, ptn, kh, xe in rows
+    ]
+
+
+def get_chi_tiet_lap_hoa_don(ma_psc):
+    """Lấy thông tin phiếu sửa đang chọn + chi tiết công & linh kiện + tính thuế VAT"""
+    row = (
+        db.session.query(PhieuSuaChua, PhieuTiepNhan, KhachHang, Xe)
+        .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
+        .join(KhachHang, PhieuTiepNhan.khach_hang_id == KhachHang.id)
+        .join(Xe, PhieuTiepNhan.xe_id == Xe.id)
+        .filter(PhieuSuaChua.maPhieuSua == ma_psc, PhieuSuaChua.trangThai == 'Hoàn tất')
+        .first()
+    )
+    if not row:
+        return None, []
+
+    psc, ptn, kh, xe = row
+    qd = get_quy_dinh()
+    vat = qd.tyLeVAT
+
+    chi_tiet = []
+    for hm in psc.hang_muc_list:
+        chi_tiet.append({
+            "ten": f"[Công] {hm.tenHangMuc}",
+            "so_luong": 1,
+            "don_gia": hm.tienCong
+        })
+    for ct in psc.linh_kien_list:
+        chi_tiet.append({
+            "ten": ct.linh_kien.tenLinhKien,
+            "so_luong": ct.soLuong,
+            "don_gia": ct.donGia
+        })
+
+    tien_cong = psc.tongTienCong
+    tien_linh_kien = psc.tongTienLinhKien
+    tam_tinh = tien_cong + tien_linh_kien
+    thue_vat = tam_tinh * vat / 100.0
+    tong_tien = tam_tinh + thue_vat
+
+    phieu_info = {
+        "maPhieuSua": psc.maPhieuSua,
+        "ten_khach_hang": kh.hoTen,
+        "ten_xe": xe.tenXe,
+        "bien_so": xe.bienSo,
+        "tien_cong": tien_cong,
+        "tien_linh_kien": tien_linh_kien,
+        "thue_vat": thue_vat,
+        "tong_tien": tong_tien
+    }
+    return phieu_info, chi_tiet
+
+
+def load_lich_su_hoa_don():
+    """Lấy danh sách hóa đơn đã thu"""
+    hoa_dons = HoaDon.query.order_by(HoaDon.id.desc()).all()
+    return [
+        {
+            "maHoaDon": hd.maHoaDon,
+            "ngayThanhToan": hd.ngayThanhToan.strftime("%Y-%m-%d %H:%M"),
+            "phuongThuc": hd.phuongThuc,
+            "tongTien": hd.tongTien
+        }
+        for hd in hoa_dons
+    ]
+
+
+def lap_hoa_don_thanh_toan(ma_psc, phuong_thuc, thu_ngan_id=None):
+    """Xử lý thanh toán & lưu hóa đơn mới"""
+    psc = PhieuSuaChua.query.filter_by(maPhieuSua=ma_psc).first()
+    if not psc:
+        return False, "Không tìm thấy phiếu sửa chữa!", None
+
+    if psc.trangThai == 'Đã thanh toán':
+        return False, f"Phiếu {ma_psc} đã được thanh toán trước đó!", None
+
+    qd = get_quy_dinh()
+    vat = qd.tyLeVAT
+    tam_tinh = psc.tongTienCong + psc.tongTienLinhKien
+    thue_vat = tam_tinh * vat / 100.0
+    tong_tien = tam_tinh + thue_vat
+
+    hd_cuoi = HoaDon.query.order_by(HoaDon.id.desc()).first()
+    so_thu_tu = (hd_cuoi.id + 1) if hd_cuoi else 1
+    ma_hd = f"HD{so_thu_tu:03d}"
+
+    pt_text = (
+        PhuongThucThanhToanEnum.TIEN_MAT.value
+        if phuong_thuc == "TIEN_MAT"
+        else PhuongThucThanhToanEnum.NGAN_HANG.value
+    )
+
+    hd = HoaDon(
+        maHoaDon=ma_hd,
+        phuongThuc=pt_text,
+        tienCong=psc.tongTienCong,
+        tienLinhKien=psc.tongTienLinhKien,
+        tyLeVAT=vat,
+        thueVAT=thue_vat,
+        tongTien=tong_tien,
+        phieu_sua_chua_id=psc.id,
+        thu_ngan_id=thu_ngan_id
+    )
+    db.session.add(hd)
+
+    # Cập nhật trạng thái hoàn tất chu trình nghiệp vụ
+    psc.trangThai = 'Đã thanh toán'
+    ptn = PhieuTiepNhan.query.get(psc.phieu_tiep_nhan_id)
+    if ptn:
+        ptn.trangThai = 'Đã thanh toán'
+
+    db.session.commit()
+    return True, f"Thanh toán thành công! Đã xuất hóa đơn {ma_hd}.", ma_hd
 # if __name__ =='__main__':
 #     with app.app_context():
 #         print(load_phieu_tiep_nhan(kw))

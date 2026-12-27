@@ -17,6 +17,9 @@ class UserRoleEnum(RoleEnum):
     ADMIN = 1
     USER = 2
 
+class PhuongThucThanhToanEnum(RoleEnum):
+    TIEN_MAT = "Tiền mặt"
+    NGAN_HANG = "Ngân hàng (Vietcombank)"
 
 class User(BaseModel, UserMixin):
     username = db.Column(db.String(50), unique=True, nullable=False)
@@ -117,7 +120,24 @@ class ChiTietLinhKien(BaseModel):
     linh_kien_id = Column(Integer, ForeignKey('linh_kien.id'), nullable=False)
 
 
+#Thu ngan
+class HoaDon(BaseModel):
+    maHoaDon = Column(String(20), unique=True, nullable=False)
+    ngayThanhToan = Column(DateTime, default=datetime.now, nullable=False)
+    phuongThuc = Column(String(50), default=PhuongThucThanhToanEnum.TIEN_MAT.value, nullable=False)
+    tienCong = Column(Float, default=0.0, nullable=False)
+    tienLinhKien = Column(Float, default=0.0, nullable=False)
+    tyLeVAT = Column(Float, default=5.0, nullable=False)
+    thueVAT = Column(Float, default=0.0, nullable=False)
+    tongTien = Column(Float, default=0.0, nullable=False)
 
+    # Khóa ngoại liên kết 1-1 với Phiếu sửa chữa
+    phieu_sua_chua_id = Column(Integer, ForeignKey('phieu_sua_chua.id'), unique=True, nullable=False)
+    phieu_sua_chua = relationship('PhieuSuaChua', backref='hoa_don', lazy=True)
+
+    # Nếu bạn muốn lưu ai là thu ngân lập hóa đơn (khớp actor Thu Ngân)
+    thu_ngan_id = Column(Integer, ForeignKey('user.id'), nullable=True)
+    thu_ngan = relationship('User', lazy=True)
 
 
 if __name__ == '__main__':
@@ -138,19 +158,19 @@ if __name__ == '__main__':
         #     qd = QuyDinh(soXeNhanToiDa=30, tyLeVAT=5.0)
         #     db.session.add(qd)
 
-        if not LinhKien.query.first():
-            mau_lk = [
-                LinhKien(maLinhKien='LK001', tenLinhKien='Nhớt Castrol Edge 5W-30', danhMuc='NHOT', donGia=850000,
-                         soLuongTon=42),
-                LinhKien(maLinhKien='LK002', tenLinhKien='Lọc nhớt chính hãng', danhMuc='NHOT', donGia=250000,
-                         soLuongTon=30),
-                LinhKien(maLinhKien='LK003', tenLinhKien='Má phanh trước Toyota', danhMuc='PHANH', donGia=650000,
-                         soLuongTon=15),
-                LinhKien(maLinhKien='LK004', tenLinhKien='Bugi Iridium NGK', danhMuc='DIEN', donGia=180000,
-                         soLuongTon=50),
-            ]
-            db.session.add_all(mau_lk)
-        db.session.commit()
+        # if not LinhKien.query.first():
+        #     mau_lk = [
+        #         LinhKien(maLinhKien='LK001', tenLinhKien='Nhớt Castrol Edge 5W-30', danhMuc='NHOT', donGia=850000,
+        #                  soLuongTon=42),
+        #         LinhKien(maLinhKien='LK002', tenLinhKien='Lọc nhớt chính hãng', danhMuc='NHOT', donGia=250000,
+        #                  soLuongTon=30),
+        #         LinhKien(maLinhKien='LK003', tenLinhKien='Má phanh trước Toyota', danhMuc='PHANH', donGia=650000,
+        #                  soLuongTon=15),
+        #         LinhKien(maLinhKien='LK004', tenLinhKien='Bugi Iridium NGK', danhMuc='DIEN', donGia=180000,
+        #                  soLuongTon=50),
+        #     ]
+        #     db.session.add_all(mau_lk)
+        # db.session.commit()
 
 
         print("Tao database thanh cong")
