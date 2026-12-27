@@ -53,11 +53,6 @@ def tong_quan():
         values=[]
     )
 
-@app.route("/tiepnhan")
-def tiep_nhan_view():
-    return render_template("tiepnhan.html")
-
-
 @app.route("/tiep-nhan", methods = ['get', 'post'])
 def tiep_nhan():
     if request.method == 'POST':
@@ -86,16 +81,6 @@ def tiep_nhan():
         kw=kw
     )
 
-# @app.route("/thu-ngan")
-# def thu_ngan():
-#     return render_template(
-#         "thungan.html",
-#         vat=5,
-#         danh_sach_cho=[],
-#         lich_su_hoa_don=[],
-#         phieu_dang_chon=None,
-#         chi_tiet_linh_kien=[]
-#     )
 
 @app.route("/bao-cao")
 @login_required
@@ -182,28 +167,6 @@ def xoa_linh_kien_kho(ma_lk):
     flash(msg, "success" if ok else "danger")
     return redirect("/linh-kien-quy-dinh")
 
-    return render_template(
-        "linhkien_quydinh.html",
-        kw=kw,
-        danh_muc_chon=danh_muc_chon,
-        danh_muc_list=danh_muc_list,
-        danh_sach_linh_kien=[],
-        quy_dinh={"soXeNhan": 30, "tyLeVAT": 5}
-    )
-
-
-#
-# @app.route("/sua-chua")
-# def sua_chua():
-#     return render_template(
-#         "suachua.html",
-#         danh_sach_tiep_nhan_cho=[],
-#         danh_sach_phieu_sua=[],
-#         phieu_dang_chon=None,
-#         chi_tiet_hang_muc=[],
-#         chi_tiet_linh_kien=[],
-#         danh_sach_linh_kien=[]
-#     )
 
 
 @app.route("/sua-chua")
