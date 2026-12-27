@@ -138,18 +138,104 @@ def linh_kien_quy_dinh():
     )
 
 
+#
+# @app.route("/sua-chua")
+# def sua_chua():
+#     return render_template(
+#         "suachua.html",
+#         danh_sach_tiep_nhan_cho=[],
+#         danh_sach_phieu_sua=[],
+#         phieu_dang_chon=None,
+#         chi_tiet_hang_muc=[],
+#         chi_tiet_linh_kien=[],
+#         danh_sach_linh_kien=[]
+#     )
+
 
 @app.route("/sua-chua")
+@login_required
 def sua_chua():
+    ma_psc = request.args.get("ma_psc", "")
+    danh_sach_tiep_nhan_cho = dao.load_tiep_nhan_cho()
+    danh_sach_phieu_sua = dao.load_phieu_sua_chua()
+    danh_sach_linh_kien = dao.load_linh_kien()
+
+    phieu_dang_chon = None
+    chi_tiet_hang_muc = []
+    chi_tiet_linh_kien = []
+
+    if ma_psc:
+        row = dao.get_phieu_sua_chua_by_ma(ma_psc)
+        if row:
+            phieu_dang_chon = row  # Tuple (psc, ptn, kh, xe)
+            chi_tiet_hang_muc = dao.load_chi_tiet_hang_muc(row[0].id)
+            chi_tiet_linh_kien = dao.load_chi_tiet_linh_kien(row[0].id)
+
     return render_template(
         "suachua.html",
-        danh_sach_tiep_nhan_cho=[],
-        danh_sach_phieu_sua=[],
-        phieu_dang_chon=None,
-        chi_tiet_hang_muc=[],
-        chi_tiet_linh_kien=[],
-        danh_sach_linh_kien=[]
+        danh_sach_tiep_nhan_cho=danh_sach_tiep_nhan_cho,
+        danh_sach_phieu_sua=danh_sach_phieu_sua,
+        phieu_dang_chon=phieu_dang_chon,
+        chi_tiet_hang_muc=chi_tiet_hang_muc,
+        chi_tiet_linh_kien=chi_tiet_linh_kien,
+        danh_sach_linh_kien=danh_sach_linh_kien
     )
+
+
+@app.route("/sua-chua/tao-tu-tiep-nhan", methods=['POST'])
+@login_required
+def tao_psc_tu_tiep_nhan():
+    ma_ptn = request.form.get("ma_ptn", "")
+    ok, msg, ma_psc = dao.lap_phieu_sua_chua(ma_ptn)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}" if ma_psc else "/sua-chua")
+
+
+@app.route("/sua-chua/lap-phieu/<ma_ptn>")
+@login_required
+def lap_psc_tu_link(ma_ptn):
+    ok, msg, ma_psc = dao.lap_phieu_sua_chua(ma_ptn)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}" if ma_psc else "/sua-chua")
+
+
+@app.route("/sua-chua/them-hang-muc", methods=['POST'])
+@login_required
+def them_hang_muc():
+    ma_psc = request.form.get("ma_psc", "")
+    ten_hm = request.form.get("ten_hang_muc", "")
+    tien_cong = request.form.get("tien_cong", 0)
+    ok, msg = dao.them_hang_muc(ma_psc, ten_hm, tien_cong)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}")
+
+
+@app.route("/sua-chua/xoa-hang-muc/<int:hm_id>", methods=['POST'])
+@login_required
+def xoa_hang_muc(hm_id):
+    ok, msg, ma_psc = dao.xoa_hang_muc(hm_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}" if ma_psc else "/sua-chua")
+
+
+@app.route("/sua-chua/them-linh-kien", methods=['POST'])
+@login_required
+def them_linh_kien():
+    ma_psc = request.form.get("ma_psc", "")
+    ma_lk = request.form.get("ma_linh_kien", "")
+    so_luong = request.form.get("so_luong", 1)
+    ok, msg = dao.them_linh_kien_psc(ma_psc, ma_lk, so_luong)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}")
+
+
+@app.route("/sua-chua/xoa-linh-kien/<int:ct_id>", methods=['POST'])
+@login_required
+def xoa_linh_kien(ct_id):
+    ok, msg, ma_psc = dao.xoa_linh_kien_psc(ct_id)
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(f"/sua-chua?ma_psc={ma_psc}" if ma_psc else "/sua-chua")
+
 
 
 if __name__ == "__main__":

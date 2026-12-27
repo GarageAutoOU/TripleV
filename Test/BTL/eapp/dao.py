@@ -129,6 +129,151 @@ def load_phieu_sua_chua():
     )
 
 
+def get_phieu_sua_chua_by_ma(ma_psc):
+    return (
+        db.session.query(PhieuSuaChua, PhieuTiepNhan, KhachHang, Xe)
+        .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
+        .join(KhachHang, PhieuTiepNhan.khach_hang_id == KhachHang.id)
+        .join(Xe, PhieuTiepNhan.xe_id == Xe.id).filter(PhieuSuaChua.maPhieuSua == ma_psc).first()
+    )
+
+
+def load_linh_kien():
+    return LinhKien.query.order_by(LinhKien.tenLinhKien.asc()).all()
+
+
+def load_chi_tiet_hang_muc(psc_id):
+    return ChiTietHangMuc.query.filter_by(phieu_sua_chua_id=psc_id).all()
+
+
+def load_chi_tiet_linh_kien(psc_id):
+    return (
+        db.session.query(ChiTietLinhKien, LinhKien)
+        .join(LinhKien, ChiTietLinhKien.linh_kien_id == LinhKien.id)
+        .filter(ChiTietLinhKien.phieu_sua_chua_id == psc_id).all()
+    )
+
+
+def load_chi_tiet_linh_kien(psc_id):
+    return (
+        db.session.query(ChiTietLinhKien, LinhKien)
+        .join(LinhKien, ChiTietLinhKien.linh_kien_id == LinhKien.id)
+        .filter(ChiTietLinhKien.phieu_sua_chua_id == psc_id).all()
+    )
+
+
+def _cap_nhat_tong_tien_psc(psc):
+    tong_cong = sum(hm.tienCong for hm in ChiTietHangMuc.query.filter_by(phieu_sua_chua_id=psc.id).all())
+    tong_lk = sum(lk.thanhTien for lk in ChiTietLinhKien.query.filter_by(phieu_sua_chua_id=psc.id).all())
+    psc.tongTienCong = tong_cong
+    psc.tongTienLinhKien = tong_lk
+    psc.tongTien = tong_cong + tong_lk
+
+
+def lap_phieu_sua_chua(ma_ptn):
+    ptn = PhieuTiepNhan.query.filter_by(maPhieuTN=ma_ptn).first()
+    if not ptn:
+        return False, "Không tìm thấy phiếu tiếp nhận!", None
+    if ptn.trangThai != 'Chờ sửa':
+        psc_cu = PhieuSuaChua.query.filter_by(phieu_tiep_nhan_id=ptn.id).first()
+        return False, "Phiếu tiếp nhận này đã được lập phiếu sửa chữa!", (psc_cu.maPhieuSua if psc_cu else None)
+
+    psc_cuoi = PhieuSuaChua.query.order_by(PhieuSuaChua.id.desc()).first()
+    if psc_cuoi:
+        so_thu_tu = psc_cuoi.id + 1
+    else:
+        so_thu_tu = 1
+    ma_psc = f"PSC{so_thu_tu:03d}"
+
+    psc = PhieuSuaChua(
+        maPhieuSua=ma_psc,
+        phieu_tiep_nhan_id=ptn.id,
+        trangThai='Đang sửa'
+    )
+    ptn.trangThai = 'Đang sửa'
+
+    db.session.add(psc)
+    db.session.commit()
+    return True, f"Đã lập phiếu sửa chữa {ma_psc} thành công!", ma_psc
+
+
+def them_hang_muc(ma_psc, ten_hang_muc, tien_cong):
+    psc = PhieuSuaChua.query.filter_by(maPhieuSua=ma_psc).first()
+    if not psc or psc.trangThai != 'Đang sửa':
+        return False, "Không thể thêm hạng mục cho phiếu này!"
+
+    hm = ChiTietHangMuc(
+        tenHangMuc=ten_hang_muc.strip(),
+        tienCong=float(tien_cong),
+        phieu_sua_chua_id=psc.id
+    )
+    db.session.add(hm)
+    db.session.flush()
+    _cap_nhat_tong_tien_psc(psc)
+    db.session.commit()
+    return True, "Đã thêm hạng mục tiền công!"
+
+
+def xoa_hang_muc(hm_id):
+    hm = ChiTietHangMuc.query.get(hm_id)
+    if not hm:
+        return False, "Không tìm thấy hạng mục!", None
+    psc = PhieuSuaChua.query.get(hm.phieu_sua_chua_id)
+    db.session.delete(hm)
+    db.session.flush()
+    _cap_nhat_tong_tien_psc(psc)
+    db.session.commit()
+    return True, "Đã xóa hạng mục!", psc.maPhieuSua
+
+
+def them_linh_kien_psc(ma_psc, ma_linh_kien, so_luong):
+    psc = PhieuSuaChua.query.filter_by(maPhieuSua=ma_psc).first()
+    if not psc or psc.trangThai != 'Đang sửa':
+        return False, "Không thể thêm linh kiện cho phiếu này!"
+
+    lk = LinhKien.query.filter_by(maLinhKien=ma_linh_kien).first()
+    so_luong = int(so_luong)
+    if not lk or so_luong <= 0:
+        return False, "Linh kiện hoặc số lượng không hợp lệ!"
+    if lk.soLuongTon < so_luong:
+        return False, f"Không đủ tồn kho! {lk.tenLinhKien} chỉ còn {lk.soLuongTon}."
+
+    ct_cu = ChiTietLinhKien.query.filter_by(phieu_sua_chua_id=psc.id, linh_kien_id=lk.id).first()
+    if ct_cu:
+        ct_cu.soLuong += so_luong
+        ct_cu.thanhTien = ct_cu.soLuong * ct_cu.donGia
+    else:
+        ct = ChiTietLinhKien(
+            phieu_sua_chua_id=psc.id,
+            linh_kien_id=lk.id,
+            soLuong=so_luong,
+            donGia=lk.donGia,
+            thanhTien=so_luong * lk.donGia
+        )
+        db.session.add(ct)
+
+    lk.soLuongTon -= so_luong
+    db.session.flush()
+    _cap_nhat_tong_tien_psc(psc)
+    db.session.commit()
+    return True, f"Đã thêm {so_luong} {lk.tenLinhKien}!"
+
+
+def xoa_linh_kien_psc(ct_id):
+    ct = ChiTietLinhKien.query.get(ct_id)
+    if not ct:
+        return False, "Không tìm thấy chi tiết linh kiện!", None
+    psc = PhieuSuaChua.query.get(ct.phieu_sua_chua_id)
+    lk = LinhKien.query.get(ct.linh_kien_id)
+    if lk:
+        lk.soLuongTon += ct.soLuong
+    db.session.delete(ct)
+    db.session.flush()
+    _cap_nhat_tong_tien_psc(psc)
+    db.session.commit()
+    return True, "Đã xóa linh kiện và hoàn trả tồn kho!", psc.maPhieuSua
+
+
 # if __name__ =='__main__':
 #     with app.app_context():
 #         print(load_phieu_tiep_nhan(kw))

@@ -9,28 +9,44 @@
     <p class="text-muted mb-0">Lập phiếu sửa từ phiếu tiếp nhận, thêm hạng mục tiền công và linh kiện sử dụng</p>
 </div>
 
+<!-- Thông báo Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
 <div class="row g-4">
     <!-- CỘT TRÁI: PHIẾU TIẾP NHẬN CHỜ LẬP PSC + DANH SÁCH PHIẾU SỬA -->
     <div class="col-md-4">
         <!-- Khối 1: Phiếu tiếp nhận chờ lập phiếu sửa -->
         <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body p-3">
-                <h6 class="fw-bold mb-3 text-primary">
-                    <i class="bi bi-inbox me-1"></i> Phiếu tiếp nhận chờ lập PSC
-                </h6>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-primary">
+                        <i class="bi bi-inbox me-1"></i> Phiếu tiếp nhận chờ lập PSC
+                    </h6>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">{{ danh_sach_tiep_nhan_cho|length }} xe</span>
+                </div>
 
                 {% if danh_sach_tiep_nhan_cho %}
                 <div class="list-group list-group-flush">
-                    {% for tn in danh_sach_tiep_nhan_cho %}
+                    {% for ptn, kh, xe in danh_sach_tiep_nhan_cho %}
                     <div class="list-group-item px-0 py-2">
-                        <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
                             <div>
-                                <div class="fw-semibold text-primary small">{{ tn.maPhieuTN }}</div>
-                                <div class="fw-semibold small">{{ tn.ten_xe }} - {{ tn.bien_so }}</div>
-                                <small class="text-muted">{{ tn.ten_khach_hang }}</small>
+                                <div class="fw-semibold text-primary small">{{ ptn.maPhieuTN }}</div>
+                                <div class="fw-semibold small">{{ xe.tenXe }} - {{ xe.bienSo }}</div>
+                                <small class="text-muted d-block">{{ kh.hoTen }}</small>
+                                <small class="text-secondary fst-italic">{{ ptn.loiMoTa }}</small>
                             </div>
                             <form method="post" action="/sua-chua/tao-tu-tiep-nhan">
-                                <input type="hidden" name="ma_ptn" value="{{ tn.maPhieuTN }}">
+                                <input type="hidden" name="ma_ptn" value="{{ ptn.maPhieuTN }}">
                                 <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">
                                     Lập PSC
                                 </button>
@@ -56,24 +72,18 @@
 
                 {% if danh_sach_phieu_sua %}
                 <div class="d-grid gap-2">
-                    {% for psc in danh_sach_phieu_sua %}
+                    {% for psc, ptn, kh, xe in danh_sach_phieu_sua %}
                     <a href="/sua-chua?ma_psc={{ psc.maPhieuSua }}"
-                       class="card text-decoration-none text-dark {% if phieu_dang_chon and phieu_dang_chon.maPhieuSua == psc.maPhieuSua %}border-primary bg-primary-subtle{% else %}border-light-subtle{% endif %}">
+                       class="card text-decoration-none text-dark {% if phieu_dang_chon and phieu_dang_chon[0].maPhieuSua == psc.maPhieuSua %}border-primary bg-primary-subtle{% else %}border-light-subtle{% endif %}">
                         <div class="card-body p-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="fw-bold text-primary">{{ psc.maPhieuSua }}</span>
-                                {% if psc.trangThai == 'Đang sửa' %}
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill">Đang sửa</span>
-                                {% elif psc.trangThai == 'Hoàn tất' %}
-                                    <span class="badge bg-warning-subtle text-warning rounded-pill">Hoàn tất</span>
-                                {% else %}
-                                    <span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ psc.trangThai }}</span>
-                                {% endif %}
+                                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ psc.trangThai }}</span>
                             </div>
-                            <div class="fw-semibold small">{{ psc.ten_xe }} - {{ psc.bien_so }}</div>
+                            <div class="fw-semibold small">{{ xe.tenXe }} - {{ xe.bienSo }}</div>
                             <div class="d-flex justify-content-between align-items-center mt-1">
-                                <small class="text-muted">{{ psc.ten_khach_hang }}</small>
-                                <small class="fw-bold text-primary">{{ "{:,.0f}".format(psc.tong_tien) }} đ</small>
+                                <small class="text-muted">{{ kh.hoTen }}</small>
+                                <small class="fw-bold text-primary">{{ "{:,.0f}".format(psc.tongTien) }} đ</small>
                             </div>
                         </div>
                     </a>
@@ -93,31 +103,20 @@
         <div class="card border-0 shadow-sm rounded-3">
             <div class="card-body p-4">
                 {% if phieu_dang_chon %}
-                    <!-- Đầu phiếu sửa: Mã, trạng thái, thông tin xe & nút hoàn tất -->
+                    {% set psc, ptn, kh, xe = phieu_dang_chon %}
+                    <!-- Đầu phiếu sửa -->
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-3 mb-4">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <h4 class="fw-bold text-primary mb-0">{{ phieu_dang_chon.maPhieuSua }}</h4>
-                                {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill">Đang sửa</span>
-                                {% else %}
-                                    <span class="badge bg-warning-subtle text-warning rounded-pill">{{ phieu_dang_chon.trangThai }}</span>
-                                {% endif %}
+                                <h4 class="fw-bold text-primary mb-0">Phiếu sửa chữa: {{ psc.maPhieuSua }}</h4>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ psc.trangThai }}</span>
                             </div>
                             <div class="text-muted small">
-                                <strong>Xe:</strong> {{ phieu_dang_chon.ten_xe }} ({{ phieu_dang_chon.bien_so }}) &nbsp;|&nbsp;
-                                <strong>Khách:</strong> {{ phieu_dang_chon.ten_khach_hang }}
+                                <strong>Xe:</strong> {{ xe.tenXe }} ({{ xe.bienSo }}) &nbsp;|&nbsp;
+                                <strong>Khách:</strong> {{ kh.hoTen }} &nbsp;|&nbsp;
+                                <strong>Ngày lập:</strong> {{ psc.ngayLap.strftime('%d/%m/%Y') }}
                             </div>
                         </div>
-
-                        {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
-                        <form method="post" action="/sua-chua/hoan-tat">
-                            <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
-                            <button type="submit" class="btn btn-success btn-sm fw-semibold px-3 py-2">
-                                <i class="bi bi-check-lg me-1"></i> Hoàn tất sửa chữa
-                            </button>
-                        </form>
-                        {% endif %}
                     </div>
 
                     <!-- PHẦN 1: HẠNG MỤC SỬA CHỮA (TIỀN CÔNG) -->
@@ -125,12 +124,12 @@
                         <h6 class="fw-bold mb-2">Hạng mục sửa chữa (Tiền công)</h6>
 
                         <form method="post" action="/sua-chua/them-hang-muc" class="row g-2 mb-3">
-                            <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
+                            <input type="hidden" name="ma_psc" value="{{ psc.maPhieuSua }}">
                             <div class="col-md-7">
                                 <input type="text" name="ten_hang_muc" class="form-control form-control-sm" placeholder="Tên hạng mục..." required>
                             </div>
                             <div class="col-md-3">
-                                <input type="number" name="tien_cong" class="form-control form-control-sm" placeholder="Tiền công" min="0" required>
+                                <input type="number" name="tien_cong" class="form-control form-control-sm" placeholder="Tiền công (đ)" min="0" required>
                             </div>
                             <div class="col-md-2">
                                 <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+ Thêm</button>
@@ -143,19 +142,27 @@
                                     <tr>
                                         <th class="px-3">Hạng mục</th>
                                         <th class="text-end px-3">Tiền công</th>
+                                        <th class="text-center" style="width: 60px;">Xóa</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {% if chi_tiet_hang_muc %}
                                         {% for hm in chi_tiet_hang_muc %}
                                         <tr>
-                                            <td class="px-3">{{ hm.ten_hang_muc }}</td>
-                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(hm.tien_cong) }} đ</td>
+                                            <td class="px-3">{{ hm.tenHangMuc }}</td>
+                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(hm.tienCong) }} đ</td>
+                                            <td class="text-center">
+                                                <form method="post" action="/sua-chua/xoa-hang-muc/{{ hm.id }}" class="d-inline">
+                                                    <button type="submit" class="btn btn-link text-danger p-0" title="Xóa">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
                                         </tr>
                                         {% endfor %}
                                     {% else %}
                                         <tr>
-                                            <td colspan="2" class="text-center text-muted py-2">Chưa có hạng mục nào.</td>
+                                            <td colspan="3" class="text-center text-muted py-2">Chưa có hạng mục nào.</td>
                                         </tr>
                                     {% endif %}
                                 </tbody>
@@ -168,13 +175,13 @@
                         <h6 class="fw-bold mb-2">Linh kiện sử dụng (Tự động trừ tồn kho)</h6>
 
                         <form method="post" action="/sua-chua/them-linh-kien" class="row g-2 mb-3">
-                            <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
+                            <input type="hidden" name="ma_psc" value="{{ psc.maPhieuSua }}">
                             <div class="col-md-7">
                                 <select name="ma_linh_kien" class="form-select form-select-sm" required>
                                     <option value="">-- Chọn linh kiện --</option>
                                     {% for lk in danh_sach_linh_kien %}
                                         <option value="{{ lk.maLinhKien }}">
-                                            {{ lk.tenLinhKien }} (Tồn: {{ lk.soLuongTon }}) - {{ "{:,.0f}".format(lk.donGia) }} đ
+                                            {{ lk.tenLinhKien }} (Còn: {{ lk.soLuongTon }}) - {{ "{:,.0f}".format(lk.donGia) }} đ
                                         </option>
                                     {% endfor %}
                                 </select>
@@ -193,21 +200,31 @@
                                     <tr>
                                         <th class="px-3">Linh kiện</th>
                                         <th class="text-center">SL</th>
+                                        <th class="text-end">Đơn giá</th>
                                         <th class="text-end px-3">Thành tiền</th>
+                                        <th class="text-center" style="width: 60px;">Xóa</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {% if chi_tiet_linh_kien %}
-                                        {% for lk in chi_tiet_linh_kien %}
+                                        {% for ct, lk in chi_tiet_linh_kien %}
                                         <tr>
-                                            <td class="px-3">{{ lk.ten_linh_kien }}</td>
-                                            <td class="text-center">{{ lk.so_luong }}</td>
-                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(lk.thanh_tien) }} đ</td>
+                                            <td class="px-3">{{ lk.tenLinhKien }}</td>
+                                            <td class="text-center">{{ ct.soLuong }}</td>
+                                            <td class="text-end">{{ "{:,.0f}".format(ct.donGia) }} đ</td>
+                                            <td class="text-end px-3 fw-semibold">{{ "{:,.0f}".format(ct.thanhTien) }} đ</td>
+                                            <td class="text-center">
+                                                <form method="post" action="/sua-chua/xoa-linh-kien/{{ ct.id }}" class="d-inline">
+                                                    <button type="submit" class="btn btn-link text-danger p-0" title="Xóa">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
                                         </tr>
                                         {% endfor %}
                                     {% else %}
                                         <tr>
-                                            <td colspan="3" class="text-center text-muted py-2">Chưa có linh kiện nào.</td>
+                                            <td colspan="5" class="text-center text-muted py-2">Chưa có linh kiện nào.</td>
                                         </tr>
                                     {% endif %}
                                 </tbody>
@@ -216,14 +233,18 @@
                     </div>
 
                     <!-- TỔNG CỘNG CUỐI PHIẾU -->
-                    <div class="d-flex flex-wrap justify-content-between align-items-center border-top pt-3">
-                        <div class="text-muted small">
-                            Tiền công: <strong class="text-dark">{{ "{:,.0f}".format(phieu_dang_chon.tien_cong) }} đ</strong>
-                            &nbsp;&nbsp;
-                            Tiền LK: <strong class="text-dark">{{ "{:,.0f}".format(phieu_dang_chon.tien_linh_kien) }} đ</strong>
+                    <div class="bg-light rounded-3 p-3 border-top">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span>Tiền công:</span>
+                            <strong class="text-dark">{{ "{:,.0f}".format(psc.tongTienCong) }} đ</strong>
                         </div>
-                        <div class="fs-5 fw-bold text-primary">
-                            Tổng cộng: {{ "{:,.0f}".format(phieu_dang_chon.tong_tien) }} đ
+                        <div class="d-flex justify-content-between small text-muted mb-2">
+                            <span>Tiền linh kiện:</span>
+                            <strong class="text-dark">{{ "{:,.0f}".format(psc.tongTienLinhKien) }} đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="fw-bold">Tổng cộng:</span>
+                            <span class="fs-5 fw-bold text-primary">{{ "{:,.0f}".format(psc.tongTien) }} đ</span>
                         </div>
                     </div>
                 {% else %}
