@@ -54,6 +54,17 @@
                     Vui lòng nhập thông tin tài khoản của bạn
                 </p>
 
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% endwith %}
+
                 <!-- Form đăng nhập -->
                 <form method="POST" action="">
 
@@ -73,11 +84,12 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="role" class="form-label">Vai trò</label>
+                        <label for="vai_tro" class="form-label">Vai trò</label>
 
-                        <select name="role" id="role" class="form-select" required>
-                            <option value="ADMIN">Quản lý</option>
-                            <option value="USER">Nhân viên</option>
+                        <select name="vai_tro" id="vai_tro" class="form-select" required>
+                            <option value="" selected disabled>Chọn vai trò của tài khoản</option>
+                            <option value="QUAN_LY">Quản lý</option>
+                            <option value="NHAN_VIEN">Nhân viên</option>
                         </select>
                     </div>
 

@@ -12,11 +12,22 @@ from eapp.utils import tao_ma
 THU_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
 
-def authentication(username, password):
-    pwd_hash = hashlib.md5(password.strip().encode('utf-8')).hexdigest()
+def authentication(username, password, vai_tro_str):
+    username = (username or '').strip()
+    password = (password or '').strip()
+    if not username or not password:
+        return None
+
+    try:
+        vai_tro = VaiTro[vai_tro_str]
+    except (KeyError, TypeError):
+        return None
+
+    pwd_hash = hashlib.md5(password.encode('utf-8')).hexdigest()
     return User.query.filter(
-        User.username == username.strip(),
+        User.username == username,
         User.password == pwd_hash,
+        User.vaiTro == vai_tro,
         User.isActive == True
     ).first()
 

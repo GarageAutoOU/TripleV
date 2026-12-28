@@ -17,12 +17,13 @@ def login_view():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
-        user = dao.authentication(username, password)
+        vai_tro = request.form.get('vai_tro', '')
+        user = dao.authentication(username, password, vai_tro)
         if user:
             login_user(user)
             return redirect('/')
         else:
-            flash("Sai tên đăng nhập hoặc mật khẩu!", "danger")
+            flash("Tên đăng nhập, mật khẩu hoặc vai trò không đúng!", "danger")
     return render_template("login.html")
 
 @app.route("/register", methods=['GET', 'POST'])
