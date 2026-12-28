@@ -59,7 +59,6 @@ def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
     db.session.commit()
     return True, f"Tạo tài khoản {ma_tk} ({username}) - {vai_tro.value} thành công!"
 
-# ==================== TỔNG QUAN ====================
 def lay_tong_quan_dashboard():
     hom_nay = date.today()
     bat_dau = datetime(hom_nay.year, hom_nay.month, hom_nay.day, 0, 0, 0)
@@ -114,7 +113,6 @@ def lay_tong_quan_dashboard():
     }
 
 
-# ==================== QUY ĐỊNH ====================
 def get_quy_dinh():
     qd = QuyDinh.query.first()
     if not qd:
@@ -132,7 +130,6 @@ def cap_nhat_quy_dinh(so_xe_toi_da, thue_vat):
     return True, "Cập nhật quy định hệ thống thành công!"
 
 
-# ==================== TIẾP NHẬN XE ====================
 def dem_so_xe_hom_nay():
     hom_nay = date.today()
     bat_dau = datetime(hom_nay.year, hom_nay.month, hom_nay.day, 0, 0, 0)
@@ -200,7 +197,6 @@ def lap_phieu_tiep_nhan(ten_khach_hang, so_dt, bien_so, loai_xe_str, ten_xe, loi
     return True, f"Lập phiếu tiếp nhận {ma_phieu} thành công!"
 
 
-# ==================== SỬA CHỮA ====================
 def load_tiep_nhan_cho():
     return PhieuTiepNhan.query.filter_by(trangThai='Chờ sửa').order_by(PhieuTiepNhan.id.desc()).all()
 
@@ -272,7 +268,7 @@ def them_dong_sua_chua(ma_psc, hm_id, ma_lk, so_luong):
         return False, f"Không đủ tồn kho cho {lk.tenLinhKien} (còn {lk.soLuongTon})!"
 
     ct_hm = ChiTietPhieuSua(
-        donGiaCong=0.0,
+        donGiaCong=hm.donGiaCong,
         phieu_sua_chua_id=psc.id,
         hang_muc_id=hm.id
     )
@@ -313,7 +309,7 @@ def xoa_dong_sua_chua(ct_hm_id):
     return True, "Đã xóa dòng sửa chữa và hoàn tồn kho!", ma_psc
 
 
-# ==================== KHO LINH KIỆN ====================
+
 def load_linh_kien(kw=None, danh_muc=None):
     query = LinhKien.query
     if kw:
