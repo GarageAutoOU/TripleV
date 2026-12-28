@@ -7,7 +7,7 @@ CHU_SO = ("không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tá
 TEN_NHOM = ("", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ")
 
 
-def _doc_nhom_ba_so(number, doc_du=False):
+def doc_nhom_ba_so(number, doc_du=False):
     tram = number // 100
     chuc = (number % 100) // 10
     don_vi = number % 10
@@ -61,7 +61,7 @@ def doc_so_tien(amount):
         group = groups[index]
         if group == 0:
             continue
-        text = _doc_nhom_ba_so(group, doc_du=index < highest_group)
+        text = doc_nhom_ba_so(group, doc_du=index < highest_group)
         scale = TEN_NHOM[index] if index < len(TEN_NHOM) else ""
         parts.append(" ".join(part for part in (text, scale) if part))
 

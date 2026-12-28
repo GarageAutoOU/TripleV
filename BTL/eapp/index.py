@@ -1,6 +1,5 @@
-
 from flask import render_template, request, redirect, flash, url_for
-from eapp import app, dao, login, models, db
+from eapp import app, dao, login
 from eapp.admin import DANH_MUC_LINH_KIEN, quan_ly_required
 from eapp.utils import doc_so_tien
 from flask_login import current_user, login_required, login_user, logout_user
@@ -27,7 +26,6 @@ def login_view():
             flash("Tên đăng nhập, mật khẩu hoặc vai trò không đúng!", "danger")
     return render_template("login.html")
 
-
 @app.route("/register", methods=['GET', 'POST'])
 @quan_ly_required
 def register_view():
@@ -41,7 +39,8 @@ def register_view():
             flash("Mật khẩu xác nhận không khớp!", "danger")
             return render_template("register.html", username=username, vai_tro=vai_tro)
 
-        ok, msg = dao.tao_tai_khoan(username, password, vai_tro)
+        avatar = request.files.get('avatar')
+        ok, msg = dao.tao_tai_khoan(username, password, vai_tro, avatar)
         flash(msg, "success" if ok else "danger")
         if ok:
             return redirect("/register")
@@ -289,6 +288,4 @@ def bao_cao():
 
 if __name__ == "__main__":
     with app.app_context():
-        db.create_all()
-
-    app.run(debug=True)
+        app.run(debug=True)

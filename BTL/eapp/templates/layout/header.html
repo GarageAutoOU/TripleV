@@ -1,5 +1,7 @@
+<!-- Tầng 1: Thanh tiêu đề màu xanh dương -->
 <header class="header-top text-white py-2 px-4 shadow-sm">
     <div class="d-flex justify-content-between align-items-center">
+        <!-- Logo & Tên hệ thống -->
         <div class="d-flex align-items-center">
             <div class="bg-primary rounded-3 p-2 me-3">
                 <i class="bi bi-car-front-fill fs-5 text-white"></i>
@@ -10,14 +12,24 @@
             </div>
         </div>
 
+        <!-- Thông tin tài khoản -->
         <div class="d-flex align-items-center gap-3">
             {% if current_user.is_authenticated %}
             {% set display_name = current_user.hoTen or current_user.username %}
             <div class="d-flex align-items-center gap-2">
+                {% if current_user.avatar %}
+                <img src="{{ current_user.avatar }}"
+                     alt="Ảnh đại diện của {{ display_name }}"
+                     class="rounded-circle border border-2 border-light shadow-sm"
+                     width="36" height="36"
+                     style="object-fit: cover;">
+                {% else %}
                 <img src="https://ui-avatars.com/api/?name={{ display_name | urlencode }}&background=0d6efd&color=fff&bold=true"
                      alt="Avatar"
-                     class="rounded-circle border border-2 border-light"
-                     width="36" height="36">
+                     class="rounded-circle border border-2 border-light shadow-sm"
+                     width="36" height="36"
+                     style="object-fit: cover;">
+                {% endif %}
                 <div class="fw-semibold small text-white">{{ display_name }}</div>
             </div>
             {% if current_user.vaiTro.name == 'QUAN_LY' %}
@@ -33,6 +45,7 @@
     </div>
 </header>
 
+<!-- Tầng 2: Thanh menu ngang -->
 <nav class="bg-white border-bottom shadow-sm">
     <div class="px-4">
         <ul class="nav nav-tabs-custom flex-nowrap overflow-auto">
@@ -63,7 +76,8 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if request.path == '/linh-kien-quy-dinh' %}active{% endif %}" href="/linh-kien-quy-dinh">
+                <a class="nav-link {% if request.path == '/linh-kien-quy-dinh' %}active{% endif %}"
+                   href="/linh-kien-quy-dinh">
                     <i class="bi bi-gear me-1"></i> Linh kiện &amp; Quy định
                 </a>
             </li>

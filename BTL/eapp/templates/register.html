@@ -16,7 +16,7 @@
                     <p class="text-muted small mb-0">Chỉ dành cho Quản lý cấp tài khoản nhân viên</p>
                 </div>
 
-                <form method="post" action="/register">
+                <form method="post" action="/register" enctype="multipart/form-data">
                     <div class="mb-3">
                         <label for="username" class="form-label fw-semibold small">Tên đăng nhập <span
                                 class="text-danger">*</span></label>
@@ -37,6 +37,11 @@
                                 class="text-danger">*</span></label>
                         <input type="password" id="confirm_password" name="confirm_password" class="form-control"
                                minlength="6" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+                    </div>
+                    <div class="form-floating mb-3 mt-3">
+                        <input type="file" class="form-control" id="avatar" name="avatar"
+                               accept="image/jpeg,image/png,image/webp">
+                        <label for="avatar">Ảnh đại diện (không bắt buộc)</label>
                     </div>
                     <div class="mb-4">
                         <label for="vai_tro" class="form-label fw-semibold small">Chức năng / Vai trò <span

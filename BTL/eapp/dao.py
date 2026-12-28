@@ -1,6 +1,7 @@
 import hashlib
 from datetime import date, datetime, timedelta
 from sqlalchemy import or_, func
+import cloudinary.uploader
 from eapp import db
 from eapp.models import (
     User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, LoaiXe,
@@ -36,7 +37,7 @@ def get_user_by_id(user_id):
     return User.query.get(user_id)
 
 
-def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
+def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN", avatar=None):
     username = (username or "").strip()
     password = (password or "").strip()
 
@@ -52,6 +53,22 @@ def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
     if User.query.filter_by(username=username).first():
         return False, f"Tên đăng nhập '{username}' đã tồn tại!"
 
+    avatar_url = None
+    if avatar and avatar.filename:
+        if avatar.mimetype not in {"image/jpeg", "image/png", "image/webp"}:
+            return False, "Ảnh đại diện chỉ nhận JPG, PNG hoặc WEBP!"
+        try:
+            upload_result = cloudinary.uploader.upload(
+                avatar,
+                folder="triple-v/avatars",
+                resource_type="image",
+            )
+            avatar_url = upload_result.get("secure_url")
+            if not avatar_url:
+                return False, "Cloudinary không trả về đường dẫn ảnh đại diện!"
+        except Exception:
+            return False, "Tải ảnh đại diện lên Cloudinary thất bại. Vui lòng thử lại!"
+
     user_cuoi = User.query.order_by(User.id.desc()).first()
     so_tt = (user_cuoi.id + 1) if user_cuoi else 1
     ma_tk = tao_ma("TK", so_tt)
@@ -64,6 +81,7 @@ def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
         username=username,
         password=pwd_hash,
         hoTen=username,
+        avatar=avatar_url,
         isActive=True,
         vaiTro=vai_tro
     )

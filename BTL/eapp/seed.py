@@ -1,5 +1,17 @@
 from eapp import app, db
 from eapp.models import HangMucSuaChua, LinhKien, QuyDinh, User, VaiTro
+from sqlalchemy import inspect, text
+
+
+def avatar():
+    inspector = inspect(db.engine)
+    if not inspector.has_table(User.__tablename__):
+        return
+
+    cot_hien_co = {cot["name"].lower() for cot in inspector.get_columns(User.__tablename__)}
+    if "avatar" not in cot_hien_co:
+        db.session.execute(text("ALTER TABLE `user` ADD COLUMN `avatar` VARCHAR(500) NULL"))
+        db.session.commit()
 
 
 def khoi_tao_du_lieu():
@@ -8,6 +20,7 @@ def khoi_tao_du_lieu():
     with app.app_context():
         # Chỉ tạo bảng còn thiếu, không xóa dữ liệu đang có.
         db.create_all()
+        avatar()
 
         if not QuyDinh.query.first():
             db.session.add(QuyDinh(thueSuatVAT=5.0, soXeToiDaNgay=30))
@@ -138,9 +151,9 @@ def khoi_tao_du_lieu():
             ("LK062", "Bộ bi moay-ơ Toyota Vios", "PHANH", 450000, 6),
             ("LK063", "Má phanh sau Toyota Vios", "PHANH", 520000, 8),
         ]
-        linh_kien_da_co = {lk.maLinhKien for lk in LinhKien.query.all()}
+        linh_kien = {lk.maLinhKien for lk in LinhKien.query.all()}
         for ma, ten, danh_muc, don_gia, so_luong in linh_kien_mau:
-            if ma not in linh_kien_da_co:
+            if ma not in linh_kien:
                 db.session.add(
                     LinhKien(
                         maLinhKien=ma,
@@ -152,7 +165,7 @@ def khoi_tao_du_lieu():
                 )
 
         db.session.commit()
-        print("Đã tạo các bảng còn thiếu và nạp dữ liệu mẫu thành công!")
+        print("Đã tạo các bảng  dữ liệu mẫu thành công!")
 
 
 if __name__ == "__main__":

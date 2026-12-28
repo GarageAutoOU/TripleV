@@ -37,6 +37,7 @@ class User(BaseModel, UserMixin):
     username = Column(String(50), unique=True, nullable=False)
     password = Column(String(255), nullable=False)
     hoTen = Column(String(100), nullable=False)
+    avatar = Column(String(500), nullable=True)
     soDienThoai = Column(String(20), nullable=True)
     isActive = Column(Boolean, default=True, nullable=False)
     vaiTro = Column(Enum(VaiTro), default=VaiTro.NHAN_VIEN, nullable=False)
