@@ -1,27 +1,8 @@
-from functools import wraps
-from flask import render_template, request, redirect, flash
+from flask import render_template, request, redirect, flash, url_for
 from eapp import app, dao, login
-from eapp.model import VaiTro
+from eapp.admin import DANH_MUC_LINH_KIEN, quan_ly_required
+from eapp.utils import doc_so_tien
 from flask_login import current_user, login_required, login_user, logout_user
-
-DANH_MUC_LINH_KIEN = [
-    {"maDanhMuc": "DONG_CO", "tenDanhMuc": "Động cơ"},
-    {"maDanhMuc": "DIEN", "tenDanhMuc": "Hệ thống điện"},
-    {"maDanhMuc": "PHANH", "tenDanhMuc": "Phanh / Lốp"},
-    {"maDanhMuc": "KHAC", "tenDanhMuc": "Khác"},
-]
-
-
-def quan_ly_required(f):
-    @wraps(f)
-    @login_required
-    def decorated_function(*args, **kwargs):
-        if current_user.vaiTro != VaiTro.QUAN_LY:
-            flash("Bạn không có quyền truy cập chức năng này (chỉ dành cho Quản lý).", "danger")
-            return redirect("/")
-        return f(*args, **kwargs)
-    return decorated_function
-
 
 @login.user_loader
 def load_user(user_id):
@@ -183,9 +164,10 @@ def thu_ngan():
     return render_template(
         "thungan.html",
         danh_sach_cho=dao.load_phieu_sua_cho_thanh_toan(),
-        lich_su_hoa_don=dao.load_hoa_don(),
+        lich_su_hoa_don=dao.load_hoa_don_da_thanh_toan(),
         phieu_dang_chon=phieu_dang_chon,
         hoa_don_dang_chon=hoa_don_dang_chon,
+        tien_bang_chu=doc_so_tien(hoa_don_dang_chon.tongTien) if hoa_don_dang_chon else "",
         vat=qd.thueSuatVAT
     )
 
@@ -270,13 +252,32 @@ def xoa_lk(ma_lk):
 @quan_ly_required
 def bao_cao():
     ky_thong_ke = request.args.get('ky_thong_ke', 'NGAY')
+    kieu_bieu_do = request.args.get('kieu_bieu_do', 'cot')
+    if kieu_bieu_do not in ('cot', 'tron'):
+        kieu_bieu_do = 'cot'
     tu_ngay = request.args.get('tu_ngay', '')
     den_ngay = request.args.get('den_ngay', '')
+
+    if bool(tu_ngay) != bool(den_ngay):
+        flash("Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc, hoặc để trống cả hai.", "warning")
+        return redirect(url_for(
+            "bao_cao",
+            ky_thong_ke=ky_thong_ke,
+            kieu_bieu_do=kieu_bieu_do,
+        ))
+    if tu_ngay and den_ngay and tu_ngay > den_ngay:
+        flash("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.", "warning")
+        return redirect(url_for(
+            "bao_cao",
+            ky_thong_ke=ky_thong_ke,
+            kieu_bieu_do=kieu_bieu_do,
+        ))
 
     data = dao.thong_ke_bao_cao(tu_ngay or None, den_ngay or None, ky_thong_ke)
     return render_template(
         "baocao.html",
         ky_thong_ke=ky_thong_ke,
+        kieu_bieu_do=kieu_bieu_do,
         tu_ngay=tu_ngay,
         den_ngay=den_ngay,
         **data

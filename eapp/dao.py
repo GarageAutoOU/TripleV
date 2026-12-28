@@ -2,11 +2,12 @@ import hashlib
 from datetime import date, datetime, timedelta
 from sqlalchemy import or_, func
 from eapp import db
-from eapp.model import (
+from eapp.models import (
     User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, LoaiXe,
     PhieuSuaChua, ChiTietPhieuSua, HangMucSuaChua, ChiTietLinhKien, LinhKien,
     HoaDon, PhuongThucThanhToan, VaiTro
 )
+from eapp.utils import tao_ma
 
 THU_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
@@ -42,7 +43,7 @@ def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
 
     user_cuoi = User.query.order_by(User.id.desc()).first()
     so_tt = (user_cuoi.id + 1) if user_cuoi else 1
-    ma_tk = f"TK{so_tt:03d}"
+    ma_tk = tao_ma("TK", so_tt)
 
     vai_tro = VaiTro.QUAN_LY if vai_tro_str == "QUAN_LY" else VaiTro.NHAN_VIEN
     pwd_hash = hashlib.md5(password.encode('utf-8')).hexdigest()
@@ -167,7 +168,7 @@ def lap_phieu_tiep_nhan(ten_khach_hang, so_dt, bien_so, loai_xe_str, ten_xe, loi
     if not kh:
         count_kh = KhachHang.query.count() + 1
         kh = KhachHang(
-            maKhachHang=f"KH{count_kh:03d}",
+            maKhachHang=tao_ma("KH", count_kh),
             hoTen=ten_khach_hang.strip(),
             soDienThoai=sdt
         )
@@ -183,7 +184,7 @@ def lap_phieu_tiep_nhan(ten_khach_hang, so_dt, bien_so, loai_xe_str, ten_xe, loi
 
     phieu_cuoi = PhieuTiepNhan.query.order_by(PhieuTiepNhan.id.desc()).first()
     so_tt = (phieu_cuoi.id + 1) if phieu_cuoi else 1
-    ma_phieu = f"PTN{so_tt:03d}"
+    ma_phieu = tao_ma("PTN", so_tt)
 
     phieu = PhieuTiepNhan(
         maPhieu=ma_phieu,
@@ -231,7 +232,7 @@ def lap_phieu_sua_chua(ma_ptn):
 
     psc_cuoi = PhieuSuaChua.query.order_by(PhieuSuaChua.id.desc()).first()
     so_tt = (psc_cuoi.id + 1) if psc_cuoi else 1
-    ma_psc = f"PSC{so_tt:03d}"
+    ma_psc = tao_ma("PSC", so_tt)
 
     psc = PhieuSuaChua(maPhieuSua=ma_psc, phieu_tiep_nhan_id=ptn.id, trangThai='Đang sửa')
     ptn.trangThai = 'Đang sửa'
@@ -367,6 +368,19 @@ def load_hoa_don():
     return HoaDon.query.order_by(HoaDon.id.desc()).all()
 
 
+def load_hoa_don_da_thanh_toan():
+    return (
+        HoaDon.query
+        .filter_by(trangThai='Đã thanh toán')
+        .order_by(HoaDon.ngayThanhToan.desc())
+        .all()
+    )
+
+
+def get_hoa_don_by_ma(ma_hd):
+    return HoaDon.query.filter_by(maHoaDon=ma_hd).first()
+
+
 def lap_hoa_don_thanh_toan(ma_psc, phuong_thuc_str, thu_ngan_id=None):
     psc = PhieuSuaChua.query.filter_by(maPhieuSua=ma_psc).first()
     if not psc or psc.trangThai == 'Đã thanh toán':
@@ -377,7 +391,7 @@ def lap_hoa_don_thanh_toan(ma_psc, phuong_thuc_str, thu_ngan_id=None):
     qd = get_quy_dinh()
     hd_cuoi = HoaDon.query.order_by(HoaDon.id.desc()).first()
     so_tt = (hd_cuoi.id + 1) if hd_cuoi else 1
-    ma_hd = f"HD{so_tt:03d}"
+    ma_hd = tao_ma("HD", so_tt)
 
     pt = PhuongThucThanhToan.CHUYEN_KHOAN if phuong_thuc_str == "CHUYEN_KHOAN" else PhuongThucThanhToan.TIEN_MAT
 

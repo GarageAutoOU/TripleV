@@ -3,6 +3,153 @@
 {% block title %}Thu ngân - Triple V{% endblock %}
 
 {% block content %}
+<style>
+    .receipt-print {
+        display: none;
+    }
+
+    @media print {
+        @page {
+            margin: 5mm;
+        }
+
+        body {
+            background: #fff !important;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        #receiptPrintArea,
+        #receiptPrintArea * {
+            visibility: visible !important;
+        }
+
+        #receiptPrintArea {
+            display: block !important;
+            position: absolute !important;
+            top: 0;
+            left: 50%;
+            width: 76mm;
+            max-width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: translateX(-50%);
+            color: #111 !important;
+            background: #fff !important;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            line-height: 1.35;
+        }
+
+        .receipt-center {
+            text-align: center;
+        }
+
+        .receipt-brand {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .receipt-shop-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .receipt-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .receipt-divider {
+            margin: 8px 0;
+            border-top: 1px dashed #333;
+        }
+
+        .receipt-info-line {
+            margin: 2px 0;
+        }
+
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 9px;
+        }
+
+        .receipt-table th,
+        .receipt-table td {
+            padding: 4px 2px;
+            vertical-align: top;
+        }
+
+        .receipt-table thead {
+            border-bottom: 1px dashed #333;
+        }
+
+        .receipt-table tbody tr {
+            border-bottom: 1px dashed #aaa;
+            page-break-inside: avoid;
+        }
+
+        .receipt-table th:first-child,
+        .receipt-table td:first-child {
+            width: 7%;
+        }
+
+        .receipt-table th:nth-child(2),
+        .receipt-table td:nth-child(2) {
+            width: 38%;
+        }
+
+        .receipt-table th:nth-child(3),
+        .receipt-table td:nth-child(3) {
+            width: 8%;
+            text-align: center;
+        }
+
+        .receipt-table th:nth-child(4),
+        .receipt-table td:nth-child(4) {
+            width: 22%;
+        }
+
+        .receipt-table th:nth-child(5),
+        .receipt-table td:nth-child(5) {
+            width: 25%;
+        }
+
+        .receipt-table .receipt-item-name {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        .receipt-table .receipt-part-name {
+            display: block;
+            color: #444;
+            overflow-wrap: anywhere;
+        }
+
+        .receipt-money-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 3px 0;
+        }
+
+        .receipt-total {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .receipt-thanks {
+            text-align: center;
+        }
+    }
+</style>
+
 <div class="mb-3">
     <h3 class="fw-bold mb-1">Thanh toán &amp; Xuất hóa đơn</h3>
 </div>
@@ -47,7 +194,10 @@
 
         <div class="card border rounded-0 shadow-none bg-white">
             <div class="card-body">
-                <h6 class="fw-bold mb-3">Hóa đơn đã xuất</h6>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">Hóa đơn đã thanh toán</h6>
+                    <span class="badge bg-success-subtle text-success rounded-pill">{{ lich_su_hoa_don|length }} hóa đơn</span>
+                </div>
                 {% if lich_su_hoa_don %}
                 <div class="list-group gap-2 small">
                     {% for hd in lich_su_hoa_don %}
@@ -59,8 +209,9 @@
                             <span class="fw-semibold text-success">{{ "{:,.0f}".format(hd.tongTien).replace(",", ".") }} đ</span>
                         </div>
                         <div class="text-muted">
-                            {{ hd.phieu_sua_chua.maPhieuSua }} | {{ hd.phuongThuc.value }}
+                            {{ hd.phieu_sua_chua.maPhieuSua }} · {{ hd.ngayThanhToan.strftime('%d/%m/%Y %H:%M') }}
                         </div>
+                        <div class="small text-muted">{{ hd.phuongThuc.value }} · {{ hd.trangThai }}</div>
                     </a>
                     {% endfor %}
                 </div>
@@ -168,33 +319,150 @@
                         In hóa đơn
                     </button>
                 </div>
+                <div id="receiptPrintArea" class="receipt-print">
+                    <div class="receipt-center">
+                        <h1 class="receipt-brand">TRIPLE V</h1>
+                        <div class="receipt-shop-name">HỆ THỐNG SỬA CHỮA XE</div>
+                        <div>ĐC: 124 Trần Hưng Đạo, Q.1, TP. HCM</div>
+                        <div>Hotline: 1900 6868</div>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-center">
+                        <h2 class="receipt-title">PHIẾU THANH TOÁN</h2>
+                        <div class="receipt-info-line">
+                            Số HĐ: {{ hd.maHoaDon }} |
+                            Mã tiếp nhận: {{ hd.phieu_sua_chua.phieu_tiep_nhan.maPhieu }}
+                        </div>
+                        <div class="receipt-info-line">Thời gian: {{ hd.ngayThanhToan.strftime('%d/%m/%Y %H:%M') }}</div>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-info-line">
+                        Khách hàng: {{ hd.phieu_sua_chua.phieu_tiep_nhan.khach_hang.hoTen }}
+                    </div>
+                    <div class="receipt-info-line">
+                        Biển số xe: {{ hd.phieu_sua_chua.phieu_tiep_nhan.xe.bienSoXe }}
+                    </div>
+                    <div class="receipt-info-line">Phương thức TT: {{ hd.phuongThuc.value }}</div>
+
+                    <div class="receipt-divider"></div>
+                    <div class="fw-bold mb-1">CHI TIẾT HẠNG MỤC &amp; LINH KIỆN:</div>
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Hạng mục / Linh kiện</th>
+                                <th>SL</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ct_hm in phieu_dang_chon.chi_tiet_hang_muc %}
+                            {% set lk_item = phieu_dang_chon.chi_tiet_linh_kien | selectattr('chi_tiet_phieu_sua_id', 'equalto', ct_hm.id) | first %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    <span class="receipt-item-name">{{ ct_hm.hang_muc.tenHangMuc }}</span>
+                                    {% if lk_item %}
+                                    <span class="receipt-part-name">({{ lk_item.linh_kien.tenLinhKien }})</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ lk_item.soLuong if lk_item else '—' }}</td>
+                                <td class="text-end">
+                                    {{ "{:,.0f}".format(lk_item.donGiaSuDung).replace(",", ".") if lk_item else '—' }}
+                                </td>
+                                <td class="text-end">
+                                    {{ "{:,.0f}".format(lk_item.tinhThanhTien()).replace(",", ".") if lk_item else '0' }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5">Không có chi tiết.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-money-row">
+                        <span>Tiền công:</span>
+                        <span>{{ "{:,.0f}".format(tien_cong).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="receipt-money-row">
+                        <span>Tiền linh kiện:</span>
+                        <span>{{ "{:,.0f}".format(tien_lk).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="receipt-money-row">
+                        <span>Thuế VAT ({{ vat_rate|int if vat_rate == (vat_rate|int) else vat_rate }}%):</span>
+                        <span>{{ "{:,.0f}".format(tien_vat).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-money-row receipt-total">
+                        <span>TỔNG THANH TOÁN:</span>
+                        <span>{{ "{:,.0f}".format(tong_hd).replace(",", ".") }} đ</span>
+                    </div>
+                    <div class="receipt-divider"></div>
+                    <div>Bằng chữ: {{ tien_bang_chu }}.</div>
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-thanks">
+                        Cảm ơn Quý khách! Hẹn gặp lại.<br>
+                        TRIPLE V - Đồng hành cùng bạn trên mọi nẻo đường.
+                    </div>
+                </div>
                 {% else %}
                 <form method="post" action="/thu-ngan/thanh-toan" id="formThanhToan" class="d-print-none">
                     <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
                     <input type="hidden" name="phuong_thuc" id="inputPhuongThuc" value="TIEN_MAT">
 
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <button type="button"
-                                    id="btnTienMat"
-                                    class="btn btn-success rounded-0 w-100 py-2 fw-semibold"
+                    <ul class="nav nav-tabs mb-3" id="paymentMethodTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="tabTienMat" data-bs-toggle="tab"
+                                    data-bs-target="#paneTienMat" type="button" role="tab"
+                                    aria-controls="paneTienMat" aria-selected="true"
                                     onclick="chonPhuongThuc('TIEN_MAT')">
                                 Tiền mặt
                             </button>
-                        </div>
-                        <div class="col-6">
-                            <button type="button"
-                                    id="btnNganHang"
-                                    class="btn btn-outline-success rounded-0 w-100 py-2 fw-semibold"
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tabNganHang" data-bs-toggle="tab"
+                                    data-bs-target="#paneNganHang" type="button" role="tab"
+                                    aria-controls="paneNganHang" aria-selected="false"
                                     onclick="chonPhuongThuc('CHUYEN_KHOAN')">
-                                Ngân hàng
+                                Chuyển khoản
                             </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content border rounded-0 p-3 mb-3">
+                        <div class="tab-pane fade show active" id="paneTienMat" role="tabpanel" aria-labelledby="tabTienMat">
+                            <div class="fw-semibold mb-1">Thanh toán tiền mặt</div>
+                            <div class="small text-muted">Thu ngân nhận đủ tiền rồi xác nhận để hoàn tất hóa đơn.</div>
+                        </div>
+                        <div class="tab-pane fade" id="paneNganHang" role="tabpanel" aria-labelledby="tabNganHang">
+                            <div class="row align-items-center g-3">
+                                <div class="col-sm-auto text-center">
+                                    <img src="{{ url_for('static', filename='images/qr-thanh-toan.png') }}"
+                                         alt="Mã QR chuyển khoản" class="img-fluid border p-2 bg-white"
+                                         style="width: 190px; max-width: 100%;">
+                                </div>
+                                <div class="col">
+                                    <div class="small text-muted mb-1">Số tiền cần thanh toán</div>
+                                    <div id="soTienThanhToan" class="fs-3 fw-bold text-success mb-2"
+                                         data-amount="{{ '%.0f'|format(tong_hd) }}">
+                                        {{ "{:,.0f}".format(tong_hd).replace(",", ".") }} đ
+                                    </div>
+                                    <div class="small mb-2">Nội dung chuyển khoản: <strong>{{ phieu_dang_chon.maPhieuSua }}</strong></div>
+                                    <div class="small text-muted">
+                                        Khách quét mã và chuyển đúng số tiền trên. Thu ngân kiểm tra giao dịch trong ứng dụng ngân hàng trước khi xác nhận.
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <button type="submit"
+                    <button type="submit" id="btnXacNhanThanhToan"
                             class="btn btn-success rounded-0 w-100 py-2 fw-semibold">
-                        Lưu &amp; In hóa đơn
+                        Xác nhận đã nhận tiền mặt &amp; xuất hóa đơn
                     </button>
                 </form>
                 {% endif %}
@@ -211,21 +479,14 @@
 <script>
 function chonPhuongThuc(pt) {
     const input = document.getElementById("inputPhuongThuc");
-    const btnTM = document.getElementById("btnTienMat");
-    const btnNH = document.getElementById("btnNganHang");
-    if (!input || !btnTM || !btnNH) return;
+    const submitButton = document.getElementById("btnXacNhanThanhToan");
+    if (!input || !submitButton) return;
 
     input.value = pt;
     if (pt === "CHUYEN_KHOAN") {
-        btnNH.classList.remove("btn-outline-success");
-        btnNH.classList.add("btn-success");
-        btnTM.classList.remove("btn-success");
-        btnTM.classList.add("btn-outline-success");
+        submitButton.textContent = "Xác nhận đã nhận chuyển khoản & xuất hóa đơn";
     } else {
-        btnTM.classList.remove("btn-outline-success");
-        btnTM.classList.add("btn-success");
-        btnNH.classList.remove("btn-success");
-        btnNH.classList.add("btn-outline-success");
+        submitButton.textContent = "Xác nhận đã nhận tiền mặt & xuất hóa đơn";
     }
 }
 </script>
