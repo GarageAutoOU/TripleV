@@ -44,6 +44,27 @@ def login_view():
             flash("Sai tên đăng nhập hoặc mật khẩu!", "danger")
     return render_template("login.html")
 
+@app.route("/register", methods=['GET', 'POST'])
+@quan_ly_required
+def register_view():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        confirm_password = request.form.get('confirm_password', '').strip()
+        vai_tro = request.form.get('vai_tro', 'NHAN_VIEN')
+
+        if password != confirm_password:
+            flash("Mật khẩu xác nhận không khớp!", "danger")
+            return render_template("register.html", username=username, vai_tro=vai_tro)
+
+        ok, msg = dao.tao_tai_khoan(username, password, vai_tro)
+        flash(msg, "success" if ok else "danger")
+        if ok:
+            return redirect("/register")
+        return render_template("register.html", username=username, vai_tro=vai_tro)
+
+    return render_template("register.html")
+
 
 @app.route("/logout")
 @login_required

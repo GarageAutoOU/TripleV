@@ -24,6 +24,11 @@
                      style="object-fit: cover;">
                 <div class="fw-semibold small text-white">{{ display_name }}</div>
             </div>
+            {% if current_user.vaiTro.name == 'QUAN_LY' %}
+            <a href="/register" class="btn btn-light btn-sm fw-semibold text-primary">
+                <i class="bi bi-person-plus me-1"></i> Đăng ký
+            </a>
+            {% endif %}
             <a href="/logout" class="btn btn-outline-light btn-sm">Đăng xuất</a>
             {% else %}
             <a href="/login" class="btn btn-outline-light btn-sm">Đăng nhập</a>

@@ -5,7 +5,7 @@ from eapp import db
 from eapp.model import (
     User, PhieuTiepNhan, QuyDinh, KhachHang, Xe, LoaiXe,
     PhieuSuaChua, ChiTietPhieuSua, HangMucSuaChua, ChiTietLinhKien, LinhKien,
-    HoaDon, PhuongThucThanhToan
+    HoaDon, PhuongThucThanhToan, VaiTro
 )
 
 THU_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
@@ -23,6 +23,41 @@ def authentication(username, password):
 def get_user_by_id(user_id):
     return User.query.get(user_id)
 
+
+def tao_tai_khoan(username, password, vai_tro_str="NHAN_VIEN"):
+    username = (username or "").strip()
+    password = (password or "").strip()
+
+    if not (username and password):
+        return False, "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!"
+
+    if len(username) < 3 or " " in username:
+        return False, "Tên đăng nhập phải từ 3 ký tự trở lên và không chứa khoảng trắng!"
+
+    if len(password) < 6:
+        return False, "Mật khẩu phải có ít nhất 6 ký tự!"
+
+    if User.query.filter_by(username=username).first():
+        return False, f"Tên đăng nhập '{username}' đã tồn tại!"
+
+    user_cuoi = User.query.order_by(User.id.desc()).first()
+    so_tt = (user_cuoi.id + 1) if user_cuoi else 1
+    ma_tk = f"TK{so_tt:03d}"
+
+    vai_tro = VaiTro.QUAN_LY if vai_tro_str == "QUAN_LY" else VaiTro.NHAN_VIEN
+    pwd_hash = hashlib.md5(password.encode('utf-8')).hexdigest()
+
+    u = User(
+        maTK=ma_tk,
+        username=username,
+        password=pwd_hash,
+        hoTen=username,
+        isActive=True,
+        vaiTro=vai_tro
+    )
+    db.session.add(u)
+    db.session.commit()
+    return True, f"Tạo tài khoản {ma_tk} ({username}) - {vai_tro.value} thành công!"
 
 # ==================== TỔNG QUAN ====================
 def lay_tong_quan_dashboard():
