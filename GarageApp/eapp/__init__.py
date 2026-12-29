@@ -12,7 +12,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = True
 db = SQLAlchemy(app)
 login = LoginManager(app=app)
 login.login_view = 'login_view'
-
+login.login_message = None
 
 
 cloudinary.config(
