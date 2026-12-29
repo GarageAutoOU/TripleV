@@ -15,8 +15,6 @@ DANH_MUC_LINH_KIEN = [
 
 
 def quan_ly_required(function):
-    """Chỉ cho tài khoản có vai trò QUAN_LY mở route quản trị."""
-
     @wraps(function)
     @login_required
     def decorated_function(*args, **kwargs):

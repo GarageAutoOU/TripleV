@@ -8,7 +8,6 @@
 </div>
 
 <div class="row g-4">
-    <!-- Cột trái -->
     <div class="col-lg-4 d-flex flex-column gap-4">
         <div class="card border-0 shadow-sm rounded-3">
             <div class="card-body">
@@ -20,7 +19,7 @@
                 </div>
 
                 {% if danh_sach_tiep_nhan_cho %}
-                <div class="list-group list-group-flush">
+                <div class="list-group list-group-flush scrollable-list">
                     {% for ptn in danh_sach_tiep_nhan_cho %}
                     <div class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
                         <div>
@@ -48,7 +47,7 @@
                 <h6 class="fw-bold mb-3">Danh sách phiếu sửa chữa</h6>
 
                 {% if danh_sach_phieu_sua %}
-                <div class="list-group gap-2">
+                <div class="list-group gap-2 scrollable-list">
                     {% for psc in danh_sach_phieu_sua %}
                     {% set is_active = phieu_dang_chon and phieu_dang_chon.maPhieuSua == psc.maPhieuSua %}
                     <a href="/sua-chua?ma_psc={{ psc.maPhieuSua }}"
@@ -76,7 +75,6 @@
         </div>
     </div>
 
-    <!-- Cột phải -->
     <div class="col-lg-8">
         <div class="card border-0 shadow-sm rounded-3">
             <div class="card-body p-4">
@@ -102,7 +100,6 @@
                     {{ phieu_dang_chon.phieu_tiep_nhan.loiMoTa or 'Không có mô tả lỗi' }}
                 </div>
 
-                <!-- Form gộp: Hạng mục + Linh kiện + SL -->
                 {% if phieu_dang_chon.trangThai == 'Đang sửa' %}
                 <form method="post" action="/sua-chua/them-dong" class="row g-2 mb-3">
                     <input type="hidden" name="ma_psc" value="{{ phieu_dang_chon.maPhieuSua }}">
@@ -143,8 +140,7 @@
                 </form>
                 {% endif %}
 
-                <!-- Bảng chi tiết đồng bộ -->
-                <div class="table-responsive mb-4">
+                <div class="table-responsive scrollable-list mb-4">
                     <table class="table table-bordered align-middle mb-0">
                         <thead class="table-light small">
                             <tr>
@@ -186,7 +182,6 @@
                     </table>
                 </div>
 
-                <!-- Tổng kết tiền -->
                 <div class="bg-light border rounded-3 p-3">
                     <div class="d-flex justify-content-between mb-1">
                         <span class="text-muted">Tiền linh kiện:</span>

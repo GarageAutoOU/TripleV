@@ -63,7 +63,6 @@ def tong_quan():
     return render_template("tongquan.html", **data)
 
 
-# ==================== TIẾP NHẬN ====================
 @app.route("/tiep-nhan", methods=['GET', 'POST'])
 @login_required
 def tiep_nhan():
@@ -90,7 +89,6 @@ def tiep_nhan():
     )
 
 
-# ==================== SỬA CHỮA ====================
 @app.route("/sua-chua", methods=['GET'])
 @login_required
 def sua_chua():
@@ -145,7 +143,6 @@ def hoan_tat_psc_route(ma_psc):
     return redirect(f"/sua-chua?ma_psc={ma_psc}")
 
 
-# ==================== THU NGÂN ====================
 @app.route("/thu-ngan", methods=['GET'])
 @login_required
 def thu_ngan():
@@ -186,7 +183,6 @@ def thanh_toan():
     return redirect("/thu-ngan")
 
 
-# ==================== LINH KIỆN & QUY ĐỊNH ====================
 @app.route("/linh-kien-quy-dinh", methods=['GET'])
 @quan_ly_required
 def linh_kien_quy_dinh():
@@ -249,7 +245,6 @@ def xoa_lk(ma_lk):
     return redirect("/linh-kien-quy-dinh")
 
 
-# ==================== BÁO CÁO ====================
 @app.route("/bao-cao", methods=['GET'])
 @quan_ly_required
 def bao_cao():

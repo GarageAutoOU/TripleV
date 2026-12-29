@@ -18,7 +18,6 @@ def khoi_tao_du_lieu():
     import hashlib
 
     with app.app_context():
-        # Chỉ tạo bảng còn thiếu, không xóa dữ liệu đang có.
         db.create_all()
         avatar()
 

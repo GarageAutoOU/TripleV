@@ -155,7 +155,6 @@
 </div>
 
 <div class="row g-4">
-    <!-- Cột trái: Danh sách chờ thanh toán + Lịch sử hóa đơn -->
     <div class="col-lg-4 d-flex flex-column gap-4 d-print-none">
         <div class="card border rounded-0 shadow-none bg-white">
             <div class="card-body">
@@ -167,7 +166,7 @@
                 </div>
 
                 {% if danh_sach_cho %}
-                <div class="list-group gap-2">
+                <div class="list-group gap-2 scrollable-list">
                     {% for psc in danh_sach_cho %}
                     {% set is_active = (not hoa_don_dang_chon) and phieu_dang_chon and phieu_dang_chon.maPhieuSua == psc.maPhieuSua %}
                     <a href="/thu-ngan?ma_psc={{ psc.maPhieuSua }}"
@@ -199,7 +198,7 @@
                     <span class="badge bg-success-subtle text-success rounded-pill">{{ lich_su_hoa_don|length }} hóa đơn</span>
                 </div>
                 {% if lich_su_hoa_don %}
-                <div class="list-group gap-2 small">
+                <div class="list-group gap-2 small scrollable-list">
                     {% for hd in lich_su_hoa_don %}
                     {% set is_hd_active = hoa_don_dang_chon and hoa_don_dang_chon.maHoaDon == hd.maHoaDon %}
                     <a href="/thu-ngan?ma_hd={{ hd.maHoaDon }}"
@@ -222,7 +221,6 @@
         </div>
     </div>
 
-    <!-- Cột phải: Khung lập / xem lại hóa đơn theo mẫu -->
     <div class="col-lg-8">
         <div class="card border rounded-0 shadow-none bg-white">
             <div class="card-header bg-light fw-bold border-bottom rounded-0 py-3 px-4">
@@ -253,7 +251,7 @@
                 </div>
 
                 <div class="fw-bold small mb-2">Chi tiết linh kiện &amp; hạng mục đã sửa</div>
-                <div class="table-responsive mb-4">
+                <div class="table-responsive scrollable-list mb-4">
                     <table class="table table-bordered align-middle mb-0 small">
                         <thead class="table-light text-center">
                             <tr>
@@ -436,7 +434,6 @@
                     <div class="tab-content border rounded-0 p-3 mb-3">
                         <div class="tab-pane fade show active" id="paneTienMat" role="tabpanel" aria-labelledby="tabTienMat">
                             <div class="fw-semibold mb-1">Thanh toán tiền mặt</div>
-                            <div class="small text-muted">Thu ngân nhận đủ tiền rồi xác nhận để hoàn tất hóa đơn.</div>
                         </div>
                         <div class="tab-pane fade" id="paneNganHang" role="tabpanel" aria-labelledby="tabNganHang">
                             <div class="row align-items-center g-3">

@@ -392,7 +392,6 @@ def xoa_linh_kien(ma_lk):
     return True, "Đã xóa linh kiện!"
 
 
-# ==================== THU NGÂN & HÓA ĐƠN ====================
 def load_hoa_don():
     return HoaDon.query.order_by(HoaDon.id.desc()).all()
 
@@ -448,7 +447,6 @@ def lap_hoa_don_thanh_toan(ma_psc, phuong_thuc_str, thu_ngan_id=None):
     return True, f"Thanh toán thành công hóa đơn {ma_hd}!", ma_hd
 
 
-# ==================== BÁO CÁO ====================
 def thong_ke_bao_cao(tu_ngay=None, den_ngay=None, ky_thong_ke='NGAY'):
     query_hd = HoaDon.query
     query_ptn = PhieuTiepNhan.query
