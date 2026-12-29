@@ -1,5 +1,4 @@
 def tao_ma(prefix, so_thu_tu):
-    """Tạo mã có số thứ tự ba chữ số, ví dụ PTN001 hoặc HD012."""
     return f"{prefix}{int(so_thu_tu):03d}"
 
 
@@ -43,7 +42,6 @@ def doc_nhom_ba_so(number, doc_du=False):
 
 
 def doc_so_tien(amount):
-    """Đọc số tiền nguyên VND bằng chữ để in trên hóa đơn."""
     number = int(round(float(amount or 0)))
     if number == 0:
         return "Không đồng"
